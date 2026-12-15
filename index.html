@@ -98,6 +98,7 @@ button.sec{background:#e3eee5;color:var(--green)}
 <input id="cfgOrcamento" type="number" min="0" step="0.01" placeholder="Ex.: 20000">
 <div class="row"><button class="sec" onclick="document.getElementById('configCard').style.display='none'">Cancelar</button>
 <button onclick="salvarConfig()">Salvar configurações</button></div>
+<div class="row"><button class="sec" onclick="limparLancamentos()">Apagar todos os lançamentos</button></div>
 <div class="row"><button class="sec" onclick="document.getElementById('impXlsx').click()">Importar planilha (.xlsx)</button>
 <input id="impXlsx" type="file" accept=".xlsx" style="display:none" onchange="importarXlsx(this)"></div>
 <div class="row"><button class="sec" onclick="exportarXlsx()">Exportar planilha (.xlsx)</button>
@@ -864,6 +865,12 @@ function exportarXlsx(){
    sc.onload=baixar;sc.onerror=function(){alert('Erro ao exportar. Tente de novo.');};
    document.head.appendChild(sc);}
  }).catch(function(){alert('Erro ao exportar. Tente de novo.');});
+}
+function limparLancamentos(){
+ if(!confirm('Apagar TODOS os lançamentos do casal?\nIsso não apaga a conta nem as configurações.'))return;
+ sbFetch('/rest/v1/lancamentos?casal_id=eq.'+CASAL,{method:'DELETE'})
+ .then(function(){alert('Lançamentos apagados.');document.getElementById('configCard').style.display='none';carregar();})
+ .catch(function(e){alert('Erro ao apagar: '+e.message);});
 }
 function importarXlsx(input){
  var file=input.files[0];if(!file)return;input.value='';
