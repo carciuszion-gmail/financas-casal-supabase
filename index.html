@@ -271,8 +271,10 @@ var SB_KEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI
   document.getElementById('email').readOnly=true;
   var btns=document.querySelectorAll('#login button');
   btns.forEach(function(b){if(b.textContent.trim()==='Entrar')b.style.display='none';});
+  var titulo=document.querySelector('#login b');if(titulo)titulo.textContent='Convite';
   var aviso=document.createElement('div');aviso.className='small';
   aviso.textContent='Você foi convidado(a) para o casal. Crie sua conta para entrar.';
+  var tit=document.querySelector('#login b');if(tit)tit.textContent='Convite';
   document.getElementById('login').appendChild(aviso);}})();
 var sessao=JSON.parse(localStorage.getItem('sb_sessao')||'null');
 var CASAL=null,MEMBROS=[];
@@ -433,10 +435,12 @@ function gerarConvite(){
  var email=document.getElementById('cfgEmailB').value.trim();
  var nome=document.getElementById('cfgNomeB').value.trim();
  if(!nome||!email){alert('Nome e e-mail do participante 2 são obrigatórios para gerar o link de convite.');return;}
+ if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)){alert('E-mail inválido. Confira o e-mail do participante 2 para gerar o link.');return;}
+ if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){alert('E-mail do participante 2 inválido. Confira antes de gerar o link de convite.');return;}
  var codigo=String(Math.floor(100000+Math.random()*900000));
  var B=MEMBROS[1];if(!B){alert('Participante 2 não encontrado.');return;}
  sbFetch('/rest/v1/membros?id=eq.'+B.id,{method:'PATCH',
-  body:JSON.stringify({email:email,codigo_convite:codigo})})
+  body:JSON.stringify({nome:nome,email:email,codigo_convite:codigo})})
  .then(function(){
   var link=location.origin+location.pathname+'?convite='+codigo+
    '&email='+encodeURIComponent(email)+'&nome='+encodeURIComponent(nome);
