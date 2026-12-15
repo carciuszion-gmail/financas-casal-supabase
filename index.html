@@ -306,7 +306,7 @@ function sbFetch(path,opts,repetiu){
    return j;});});
 }
 function garantirCasal(nome){
- return sbFetch('/rest/v1/membros?select=*&order=criado_em').then(function(ms){
+ return sbFetch('/rest/v1/membros?select=*&order=ordem,criado_em').then(function(ms){
   if(ms.length){CASAL=ms[0].casal_id;MEMBROS=ms;
    var eu=ms.filter(function(m){return sessao&&m.user_id===sessao.user.id;})[0];
    usuario=eu?eu.nome:ms[0].nome;return;}
@@ -314,8 +314,8 @@ function garantirCasal(nome){
   return sbFetch('/rest/v1/casais',{method:'POST',
     body:JSON.stringify({id:CASAL,nome:nome||'Casal'})}).then(function(){
    var ms=[
-     {id:crypto.randomUUID(),casal_id:CASAL,user_id:sessao.user.id,nome:nome||'Você',email:sessao.user.email,cor:'#c4532e',divisao_pct:50},
-     {id:crypto.randomUUID(),casal_id:CASAL,user_id:null,nome:'Parceiro(a)',email:null,cor:'#2563eb',divisao_pct:50}];
+     {id:crypto.randomUUID(),casal_id:CASAL,user_id:sessao.user.id,nome:nome||'Você',email:sessao.user.email,cor:'#c4532e',divisao_pct:50,ordem:1},
+     {id:crypto.randomUUID(),casal_id:CASAL,user_id:null,nome:'Parceiro(a)',email:null,cor:'#2563eb',divisao_pct:50,ordem:2}];
    return sbFetch('/rest/v1/membros',{method:'POST',body:JSON.stringify(ms)})
     .then(function(){return ms;});
   }).then(function(ms){
@@ -341,7 +341,7 @@ function api(a,d){
  d=d||{};
  if(a==='getConfig'){
   return Promise.all([
-   sbFetch('/rest/v1/membros?select=*&order=criado_em'),
+   sbFetch('/rest/v1/membros?select=*&order=ordem,criado_em'),
    sbFetch('/rest/v1/configuracoes?select=*')]).then(function(rs){
    MEMBROS=rs[0];if(MEMBROS.length)CASAL=MEMBROS[0].casal_id;
    var A=MEMBROS[0]||{},B=MEMBROS[1]||{},c=rs[1][0]||{};
@@ -414,7 +414,7 @@ function api(a,d){
  if(a==='exportarXlsx'){
   return Promise.all([
    sbFetch('/rest/v1/lancamentos?select=*&order=data'),
-   sbFetch('/rest/v1/membros?select=*&order=criado_em'),
+   sbFetch('/rest/v1/membros?select=*&order=ordem,criado_em'),
    sbFetch('/rest/v1/configuracoes?select=*')]).then(function(rs){
    MEMBROS=rs[1];
    var cab=['id','data','tipo','descricao','valor','categoria','quem','escopo','divisao_pct','forma_pagamento','data_compra','parcela'];
