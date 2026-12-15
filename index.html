@@ -345,7 +345,11 @@ function api(a,d){
    {method:'PATCH',body:JSON.stringify({divisao_pct:d.pct})}).then(function(){return {ok:true};});
  }
  if(a==='listar'){
-  return sbFetch('/rest/v1/lancamentos?select=*&order=data').then(function(rs){return rs.map(daBase);});
+  var q='/rest/v1/lancamentos?select=*&order=data';
+  if(d.mes){var ini=d.mes+'-01',a=Number(d.mes.substring(0,4)),m=Number(d.mes.substring(5,7))+1;
+   if(m>12){m=1;a++;}
+   q+='&data=gte.'+ini+'&data=lt.'+a+'-'+('0'+m).slice(-2)+'-01';}
+  return sbFetch(q).then(function(rs){return rs.map(daBase);});
  }
  if(a==='adicionar'){
   return sbFetch('/rest/v1/lancamentos',{method:'POST',body:JSON.stringify(paraBanco(d.lancamento))})
