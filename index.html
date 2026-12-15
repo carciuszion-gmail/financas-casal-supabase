@@ -67,6 +67,7 @@ button.sec{background:#e3eee5;color:var(--green)}
 <input id="nome" placeholder="Seu nome (só no primeiro acesso)">
 <input id="email" type="email" placeholder="E-mail">
 <input id="senha" type="password" placeholder="Senha">
+<input id="convite" placeholder="Código de convite (se recebeu um)">
 <div class="row"><button class="sec" onclick="cadastrar()">Criar conta</button>
 <button onclick="entrar()">Entrar</button></div><div class="small" id="loginErro"></div></div>
 <div class="card" id="configCard" style="display:none"><b>Configurações</b>
@@ -74,6 +75,7 @@ button.sec{background:#e3eee5;color:var(--green)}
 <div class="cfgPart">
 <div class="small"><b>Participante 1</b></div>
 <div class="small">Nome</div><input id="cfgNomeA">
+<div class="small">E-mail</div><input id="cfgEmailA" type="email">
 <div class="small">Cor</div><div id="cfgCorA" style="display:flex;gap:8px;margin:6px 0"></div>
 <div class="small">Percentual do rateio (%)</div>
 <input id="cfgDivisao" type="number" min="0" max="100" step="1" oninput="sincronizarRateio('a')">
@@ -85,6 +87,8 @@ button.sec{background:#e3eee5;color:var(--green)}
 <div class="cfgPart">
 <div class="small"><b>Participante 2</b></div>
 <div class="small">Nome</div><input id="cfgNomeB">
+<div class="small">E-mail</div><input id="cfgEmailB" type="email">
+<button class="sec" onclick="gerarConvite()">Gerar código de convite</button><div class="small" id="conviteGerado"></div>
 <div class="small">Cor</div><div id="cfgCorB" style="display:flex;gap:8px;margin:6px 0"></div>
 <div class="small">Percentual do rateio (%)</div>
 <input id="cfgDivisaoB" type="number" min="0" max="100" step="1" oninput="sincronizarRateio('b')">
@@ -212,6 +216,8 @@ function abrirConfig(){
  var card=document.getElementById('configCard');card.style.display='block';
  document.getElementById('cfgNomeA').value=CFG.pessoa_a;
  document.getElementById('cfgNomeB').value=CFG.pessoa_b;
+ document.getElementById('cfgEmailA').value=CFG.email_a||'';
+ document.getElementById('cfgEmailB').value=CFG.email_b||'';
  document.getElementById('cfgDivisao').value=CFG.divisao_a;
  document.getElementById('cfgDivisaoB').value=100-CFG.divisao_a;
  document.getElementById('cfgVencA').value=CFG.vencimento_a||'';
@@ -236,7 +242,8 @@ function salvarConfig(){
   cor_a:document.getElementById('cfgCorA').dataset.cor,cor_b:document.getElementById('cfgCorB').dataset.cor,
   vencimento_a:parseInt(document.getElementById('cfgVencA').value)||0,vencimento_b:parseInt(document.getElementById('cfgVencB').value)||0,
   fechamento_a:parseInt(document.getElementById('cfgFechaA').value)||0,fechamento_b:parseInt(document.getElementById('cfgFechaB').value)||0,
-  orcamento_mensal:parseFloat(document.getElementById('cfgOrcamento').value)||20000};
+  orcamento_mensal:parseFloat(document.getElementById('cfgOrcamento').value)||20000,
+  email_a:document.getElementById('cfgEmailA').value.trim(),email_b:document.getElementById('cfgEmailB').value.trim()};
  var mudouPct=nova.divisao_a!==CFG.divisao_a;
  var recalcular=false;
  if(mudouPct)recalcular=confirm('O novo percentual vale, por padrão, só para os novos lançamentos.\n\nQuer recalcular também os lançamentos antigos do casal com o novo percentual?');
@@ -328,17 +335,17 @@ function api(a,d){
     divisao_a:Number(A.divisao_pct||50),cor_a:A.cor||'#c4532e',cor_b:B.cor||'#2563eb',
     vencimento_a:A.vencimento_dia||0,vencimento_b:B.vencimento_dia||0,
     fechamento_a:A.fechamento_dia||0,fechamento_b:B.fechamento_dia||0,
-    orcamento_mensal:Number(c.orcamento_mensal||20000)};});
+    orcamento_mensal:Number(c.orcamento_mensal||20000),email_a:A.email||'',email_b:B.email||''};});
  }
  if(a==='salvarConfig'){
   var n=d.config,A=MEMBROS[0],B=MEMBROS[1];
   var ops=[
    sbFetch('/rest/v1/membros?id=eq.'+A.id,{method:'PATCH',body:JSON.stringify(
-    {nome:n.pessoa_a,cor:n.cor_a,divisao_pct:n.divisao_a,vencimento_dia:n.vencimento_a||null,fechamento_dia:n.fechamento_a||null})}),
+    {nome:n.pessoa_a,email:n.email_a||null,cor:n.cor_a,divisao_pct:n.divisao_a,vencimento_dia:n.vencimento_a||null,fechamento_dia:n.fechamento_a||null})}),
    sbFetch('/rest/v1/configuracoes?casal_id=eq.'+CASAL,{method:'PATCH',body:JSON.stringify(
     {orcamento_mensal:n.orcamento_mensal})})];
   if(B)ops.push(sbFetch('/rest/v1/membros?id=eq.'+B.id,{method:'PATCH',body:JSON.stringify(
-   {nome:n.pessoa_b,cor:n.cor_b,divisao_pct:100-n.divisao_a,vencimento_dia:n.vencimento_b||null,fechamento_dia:n.fechamento_b||null})}));
+   {nome:n.pessoa_b,email:n.email_b||null,cor:n.cor_b,divisao_pct:100-n.divisao_a,vencimento_dia:n.vencimento_b||null,fechamento_dia:n.fechamento_b||null})}));
   return Promise.all(ops).then(function(){return {ok:true};});
  }
  if(a==='recalcularDivisao'){
@@ -410,9 +417,24 @@ function api(a,d){
  }
  return Promise.reject(new Error('Ação desconhecida: '+a));
 }
+function gerarConvite(){
+ var email=document.getElementById('cfgEmailB').value.trim();
+ if(!email){alert('Informe o e-mail do participante 2 e salve as configurações primeiro.');return;}
+ var codigo=String(Math.floor(100000+Math.random()*900000));
+ var B=MEMBROS[1];if(!B){alert('Participante 2 não encontrado.');return;}
+ sbFetch('/rest/v1/membros?id=eq.'+B.id,{method:'PATCH',
+  body:JSON.stringify({email:email,codigo_convite:codigo})})
+ .then(function(){
+  document.getElementById('conviteGerado').textContent=
+   'Código para '+email+': '+codigo+' — mande o link do app e esse código.';
+ }).catch(function(e){alert('Erro ao gerar convite: '+e.message);});
+}
 function guardarSessao(r){
  sessao=r;localStorage.setItem('sb_sessao',JSON.stringify(r));
- return garantirCasal(document.getElementById('nome').value.trim()).then(function(){
+ var codigo=document.getElementById('convite').value.trim();
+ var antes=codigo?sbFetch('/rest/v1/rpc/aceitar_convite',{method:'POST',
+   body:JSON.stringify({p_email:sessao.user.email,p_codigo:codigo})}):Promise.resolve();
+ return antes.then(function(){return garantirCasal(document.getElementById('nome').value.trim());}).then(function(){
   localStorage.setItem('usuario',usuario);mostrar();})
  .catch(function(e){document.getElementById('loginErro').textContent=e.message;throw e;});
 }
