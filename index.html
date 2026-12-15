@@ -98,6 +98,8 @@ button.sec{background:#e3eee5;color:var(--green)}
 <input id="cfgOrcamento" type="number" min="0" step="0.01" placeholder="Ex.: 20000">
 <div class="row"><button class="sec" onclick="document.getElementById('configCard').style.display='none'">Cancelar</button>
 <button onclick="salvarConfig()">Salvar configurações</button></div>
+<div class="row"><button class="sec" onclick="document.getElementById('impXlsx').click()">Importar planilha (.xlsx)</button>
+<input id="impXlsx" type="file" accept=".xlsx" style="display:none" onchange="importarXlsx(this)"></div>
 <div class="row"><button class="sec" onclick="exportarXlsx()">Exportar planilha (.xlsx)</button>
 <a href="https://supabase.com/dashboard" target="_blank" rel="noopener" style="flex:1;text-align:center;align-self:center">Abrir o Supabase</a></div></div>
 <div id="app" style="display:none">
@@ -858,5 +860,58 @@ function exportarXlsx(){
    sc.onload=baixar;sc.onerror=function(){alert('Erro ao exportar. Tente de novo.');};
    document.head.appendChild(sc);}
  }).catch(function(){alert('Erro ao exportar. Tente de novo.');});
+}
+function importarXlsx(input){
+ var file=input.files[0];if(!file)return;input.value='';
+ function ler(){
+  file.arrayBuffer().then(function(buf){
+   var wb=XLSX.read(buf,{type:'array',cellDates:true});
+   var abaL=wb.Sheets['Lancamentos']||wb.Sheets[wb.SheetNames[0]];
+   var linhas=XLSX.utils.sheet_to_json(abaL,{defval:''});
+   var cfg={};
+   if(wb.Sheets['Config'])
+    XLSX.utils.sheet_to_json(wb.Sheets['Config'],{header:1,defval:''})
+     .forEach(function(r){if(r[0])cfg[r[0]]=r[1];});
+   if(!linhas.length){alert('Nenhum lançamento encontrado na planilha.');return;}
+   if(!confirm('Importar '+linhas.length+' lançamentos da planilha?\nOs que já existem não serão duplicados.'))return;
+   function dataISO(v){
+    if(v instanceof Date)return v.toISOString().substring(0,10);
+    var t=String(v||'');
+    var m=t.match(/^(\d{2})\/(\d{2})\/(\d{4})/);
+    if(m)return m[3]+'-'+m[2]+'-'+m[1];
+    return t.substring(0,10);
+   }
+   var lista=linhas.map(function(r){
+    return {data:dataISO(r.data),tipo:r.tipo||'saida',descricao:r.descricao||'Lançamento',
+     parcela:String(r.parcela||''),valor:Number(r.valor)||0,categoria:r.categoria||'Outros',
+     quem:r.quem||CFG.pessoa_a,escopo:r.escopo||'casal',
+     divisao:Number(r.divisao_pct||r.divisao_carcius_pct||CFG.divisao_a),
+     pagamento:r.forma_pagamento||r.pagamento||'',dataCompra:dataISO(r.data_compra||r.dataCompra||'')};
+   }).filter(function(l){return l.data&&l.valor;});
+   var promessa=Promise.resolve();
+   if(cfg.pessoa_a||cfg.pessoa_b){
+    promessa=api('salvarConfig',{config:{
+     pessoa_a:cfg.pessoa_a||CFG.pessoa_a,pessoa_b:cfg.pessoa_b||CFG.pessoa_b,
+     divisao_a:Number(cfg.divisao_a||CFG.divisao_a),
+     cor_a:cfg.cor_a||CFG.cor_a,cor_b:cfg.cor_b||CFG.cor_b,
+     vencimento_a:Number(cfg.vencimento_a||0),vencimento_b:Number(cfg.vencimento_b||0),
+     fechamento_a:Number(cfg.fechamento_a||0),fechamento_b:Number(cfg.fechamento_b||0),
+     orcamento_mensal:Number(cfg.orcamento_mensal||CFG.orcamento_mensal)}})
+     .then(function(){return api('getConfig');})
+     .then(function(c){CFG=c;aplicarConfig();});
+   }
+   promessa.then(function(){return api('importar',{lista:lista});})
+   .then(function(r){
+    alert(r.quantidade+' lançamentos importados.'+
+     (r.ignorados?'\n'+r.ignorados+' já existiam e não foram importados de novo.':''));
+    document.getElementById('configCard').style.display='none';carregar();
+   }).catch(function(e){alert('Erro ao importar: '+e.message);});
+  }).catch(function(){alert('Não consegui ler esse arquivo.');});
+ }
+ if(window.XLSX)ler();
+ else{var sc=document.createElement('script');
+  sc.src='https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js';
+  sc.onload=ler;sc.onerror=function(){alert('Erro ao carregar o leitor de planilha.');};
+  document.head.appendChild(sc);}
 }
 </script></body></html>
