@@ -395,12 +395,17 @@ function api(a,d){
    sbFetch('/rest/v1/lancamentos?select=*&order=data'),
    sbFetch('/rest/v1/membros?select=*&order=criado_em'),
    sbFetch('/rest/v1/configuracoes?select=*')]).then(function(rs){
-   function tabela(rows){
-    if(!rows.length)return [[]];
-    var cols=Object.keys(rows[0]);
-    return [cols].concat(rows.map(function(r){return cols.map(function(c){return r[c];});}));
-   }
-   return {ok:true,lancamentos:tabela(rs[0]),config:tabela(rs[1].concat(rs[2]))};
+   MEMBROS=rs[1];
+   var cab=['id','data','tipo','descricao','valor','categoria','quem','escopo','divisao_pct','forma_pagamento','data_compra','parcela'];
+   var lanc=[cab].concat(rs[0].map(function(r){var l=daBase(r);
+    return [l.id,l.data,l.tipo,l.descricao,l.valor,l.categoria,l.quem,l.escopo,l.divisao,l.pagamento,l.dataCompra,l.parcela];}));
+   var A=rs[1][0]||{},B=rs[1][1]||{},c=rs[2][0]||{};
+   var conf=[['pessoa_a',A.nome||''],['pessoa_b',B.nome||''],
+    ['divisao_a',A.divisao_pct||50],['cor_a',A.cor||''],['cor_b',B.cor||''],
+    ['vencimento_a',A.vencimento_dia||0],['vencimento_b',B.vencimento_dia||0],
+    ['fechamento_a',A.fechamento_dia||0],['fechamento_b',B.fechamento_dia||0],
+    ['orcamento_mensal',c.orcamento_mensal||20000]];
+   return {ok:true,lancamentos:lanc,config:conf};
   });
  }
  return Promise.reject(new Error('Ação desconhecida: '+a));
@@ -894,11 +899,16 @@ function importarXlsx(input){
     return t.substring(0,10);
    }
    var lista=linhas.map(function(r){
-    return {data:dataISO(r.data),tipo:r.tipo||'saida',descricao:r.descricao||'Lançamento',
+    var l={data:dataISO(r.data),tipo:r.tipo||'saida',descricao:r.descricao||'Lançamento',
      parcela:String(r.parcela||''),valor:Number(r.valor)||0,categoria:r.categoria||'Outros',
      quem:r.quem||CFG.pessoa_a,escopo:r.escopo||'casal',
      divisao:Number(r.divisao_pct||r.divisao_carcius_pct||CFG.divisao_a),
-     pagamento:r.forma_pagamento||r.pagamento||'',dataCompra:dataISO(r.data_compra||r.dataCompra||'')};
+     pagamento:r.forma_pagamento||r.pagamento||r.__EMPTY||'',
+     dataCompra:dataISO(r.data_compra||r.dataCompra||r.__EMPTY_1||'')};
+    if(!l.parcela)separarParcela(l);
+    if(l.parcela&&l.parcela.indexOf('/')>0){
+     var pp=l.parcela.split('/');l.parcela=pad2(pp[0])+'/'+pad2(pp[1]);}
+    return l;
    }).filter(function(l){return l.data&&l.valor;});
    var promessa=Promise.resolve();
    if(cfg.pessoa_a||cfg.pessoa_b){
