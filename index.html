@@ -437,6 +437,7 @@ function gerarConvite(){
  if(!nome||!email){alert('Nome e e-mail do participante 2 são obrigatórios para gerar o link de convite.');return;}
  if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)){alert('E-mail inválido. Confira o e-mail do participante 2 para gerar o link.');return;}
  if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){alert('E-mail do participante 2 inválido. Confira antes de gerar o link de convite.');return;}
+ if(!MEMBROS[0]||!MEMBROS[0].email){alert('Salve seu e-mail (participante 1) nas configurações antes de gerar o link de convite.');return;}
  var codigo=String(Math.floor(100000+Math.random()*900000));
  var B=MEMBROS[1];if(!B){alert('Participante 2 não encontrado.');return;}
  sbFetch('/rest/v1/membros?id=eq.'+B.id,{method:'PATCH',
