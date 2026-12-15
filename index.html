@@ -289,10 +289,11 @@ function garantirCasal(nome){
   CASAL=(crypto.randomUUID?crypto.randomUUID():'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g,function(c){var r=Math.random()*16|0;return (c==='x'?r:(r&0x3|0x8)).toString(16);}));
   return sbFetch('/rest/v1/casais',{method:'POST',
     body:JSON.stringify({id:CASAL,nome:nome||'Casal'})}).then(function(){
-   return sbFetch('/rest/v1/membros',{method:'POST',headers:{'Prefer':'return=representation'},
-    body:JSON.stringify([
-     {casal_id:CASAL,user_id:sessao.user.id,nome:nome||'Você',email:sessao.user.email,cor:'#c4532e',divisao_pct:50},
-     {casal_id:CASAL,user_id:null,nome:'Parceiro(a)',email:null,cor:'#2563eb',divisao_pct:50}])});
+   var ms=[
+     {id:crypto.randomUUID(),casal_id:CASAL,user_id:sessao.user.id,nome:nome||'Você',email:sessao.user.email,cor:'#c4532e',divisao_pct:50},
+     {id:crypto.randomUUID(),casal_id:CASAL,user_id:null,nome:'Parceiro(a)',email:null,cor:'#2563eb',divisao_pct:50}];
+   return sbFetch('/rest/v1/membros',{method:'POST',body:JSON.stringify(ms)})
+    .then(function(){return ms;});
   }).then(function(ms){
    MEMBROS=ms;usuario=ms[0].nome;
    return sbFetch('/rest/v1/configuracoes',{method:'POST',body:JSON.stringify({casal_id:CASAL})});
