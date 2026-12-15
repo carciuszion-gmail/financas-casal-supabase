@@ -88,7 +88,7 @@ button.sec{background:#e3eee5;color:var(--green)}
 <div class="small"><b>Participante 2</b></div>
 <div class="small">Nome</div><input id="cfgNomeB">
 <div class="small">E-mail</div><input id="cfgEmailB" type="email">
-<button class="sec" onclick="gerarConvite()">Gerar código de convite</button><div class="small" id="conviteGerado"></div>
+<button class="sec" onclick="gerarConvite()">Gerar link de convite</button><div class="small" id="conviteGerado"></div>
 <div class="small">Cor</div><div id="cfgCorB" style="display:flex;gap:8px;margin:6px 0"></div>
 <div class="small">Percentual do rateio (%)</div>
 <input id="cfgDivisaoB" type="number" min="0" max="100" step="1" oninput="sincronizarRateio('b')">
@@ -425,8 +425,11 @@ function gerarConvite(){
  sbFetch('/rest/v1/membros?id=eq.'+B.id,{method:'PATCH',
   body:JSON.stringify({email:email,codigo_convite:codigo})})
  .then(function(){
-  document.getElementById('conviteGerado').textContent=
-   'Código para '+email+': '+codigo+' — mande o link do app e esse código.';
+  var link=location.origin+location.pathname+'?convite='+codigo+
+   '&email='+encodeURIComponent(email);
+  document.getElementById('conviteGerado').innerHTML=
+   'Link de convite para '+email+':<br><input readonly value="'+link+
+   '" onclick="this.select()"><br><button class="sec" onclick="navigator.clipboard&&navigator.clipboard.writeText(\''+link+'\');this.textContent=\'Copiado!\'">Copiar link</button>';
  }).catch(function(e){alert('Erro ao gerar convite: '+e.message);});
 }
 function guardarSessao(r){
