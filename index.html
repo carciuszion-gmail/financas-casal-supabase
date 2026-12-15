@@ -254,12 +254,31 @@ var SB='https://jkvgtyligybzzfkptfoo.supabase.co';
 var SB_KEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imprdmd0eWxpZ3lienpma3B0Zm9vIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTczNTA2MjUsImV4cCI6MjExMjkyNjYyNX0.DC_gwPCzb0b2plaKHLoVryWGhAU8WLndkBw_zxsnoOM';
 var sessao=JSON.parse(localStorage.getItem('sb_sessao')||'null');
 var CASAL=null,MEMBROS=[];
-function sbFetch(path,opts){
- opts=opts||{};opts.headers=Object.assign({'apikey':SB_KEY,'Content-Type':'application/json',
+var renovando=null;
+function renovarSessao(){
+ if(!sessao||!sessao.refresh_token)return Promise.reject(new Error('Sessão expirada. Entre de novo.'));
+ if(renovando)return renovando;
+ renovando=fetch(SB+'/auth/v1/token?grant_type=refresh_token',{method:'POST',
+  headers:{'apikey':SB_KEY,'Content-Type':'application/json'},
+  body:JSON.stringify({refresh_token:sessao.refresh_token})})
+ .then(function(r){return r.text().then(function(t){var j=t?JSON.parse(t):null;
+  if(!r.ok||!j||!j.access_token)throw new Error('Sessão expirada. Entre de novo.');
+  sessao=j;localStorage.setItem('sb_sessao',JSON.stringify(j));return j;});})
+ .then(function(j){renovando=null;return j;},function(e){renovando=null;throw e;});
+ return renovando;
+}
+function sbFetch(path,opts,repetiu){
+ opts=opts||{};var o=Object.assign({},opts);
+ o.headers=Object.assign({'apikey':SB_KEY,'Content-Type':'application/json',
   'Authorization':'Bearer '+(sessao?sessao.access_token:SB_KEY)},opts.headers||{});
- return fetch(SB+path,opts).then(function(r){
+ return fetch(SB+path,o).then(function(r){
   return r.text().then(function(t){var j=t?JSON.parse(t):null;
-   if(!r.ok)throw new Error((j&&(j.message||j.msg||j.error_description))||'Erro '+r.status);
+   if(!r.ok){
+    var msg=(j&&(j.message||j.msg||j.error_description))||'Erro '+r.status;
+    if(!repetiu&&sessao&&sessao.refresh_token&&path.indexOf('/auth/')!==0&&
+       (r.status===401||/jwt|expired/i.test(msg)))
+     return renovarSessao().then(function(){return sbFetch(path,opts,true);});
+    throw new Error(msg);}
    return j;});});
 }
 function garantirCasal(nome){
@@ -460,8 +479,8 @@ document.getElementById('selTodos').checked=false;document.getElementById('lista
 return '<div class="item"><input type="checkbox" class="sel" value="'+l.id+'" style="width:auto;flex:0 0 auto" onchange="atualizarSelecao()"><span class="left">'+l.data.substring(8,10)+'/'+l.data.substring(5,7)+' · '+descExib(l)+
 '<br><span class="small">'+l.categoria+' · '+l.quem+' · '+(l.escopo==='casal'?'casal':'individual')+(l.pagamento?' · '+l.pagamento:'')+(l.dataCompra&&l.dataCompra!==l.data?' · compra '+l.dataCompra.substring(8,10)+'/'+l.dataCompra.substring(5,7):'')+'</span></span>'+
 '<span class="right '+(l.tipo==='entrada'?'pos':l.tipo==='acerto'?'':'neg')+'"><b>'+(l.tipo==='entrada'?'+':l.tipo==='acerto'?'⇄ ':'−')+fmt(l.valor)+'</b>'+
-' <button class="iconbtn" aria-label="Editar" onclick="editarItem('"+l.id+"')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3a2.8 2.8 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/></svg></button>'+
-'<button class="iconbtn" aria-label="Excluir" onclick="excluir('"+l.id+"')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M19 6l-1 14H6L5 6"/><path d="M10 11v6M14 11v6"/></svg></button></span></div>';}).join('')||'<p class="small">Nenhum lançamento neste mês.</p>';atualizarSelecao();
+' <button class="iconbtn" aria-label="Editar" onclick="editarItem(\''+l.id+'\')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3a2.8 2.8 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/></svg></button>'+
+'<button class="iconbtn" aria-label="Excluir" onclick="excluir(\''+l.id+'\')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M19 6l-1 14H6L5 6"/><path d="M10 11v6M14 11v6"/></svg></button></span></div>';}).join('')||'<p class="small">Nenhum lançamento neste mês.</p>';atualizarSelecao();
 var fl=filtrar(ls);
 document.getElementById('qtdFiltrados').textContent=fl.length;
 var sf=fl.reduce(function(s,l){return s+(l.tipo==='entrada'?l.valor:l.tipo==='acerto'?0:-l.valor);},0);
