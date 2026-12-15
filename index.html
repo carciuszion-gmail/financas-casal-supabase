@@ -856,13 +856,14 @@ function exportarXlsx(){
   }
   if(window.XLSX)baixar();
   else{var sc=document.createElement('script');
-   sc.src='https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js';
+   sc.src='https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js';
    sc.onload=baixar;sc.onerror=function(){alert('Erro ao exportar. Tente de novo.');};
    document.head.appendChild(sc);}
  }).catch(function(){alert('Erro ao exportar. Tente de novo.');});
 }
 function importarXlsx(input){
  var file=input.files[0];if(!file)return;input.value='';
+ alert('Lendo a planilha…');
  function ler(){
   file.arrayBuffer().then(function(buf){
    var wb=XLSX.read(buf,{type:'array',cellDates:true});
@@ -906,11 +907,11 @@ function importarXlsx(input){
      (r.ignorados?'\n'+r.ignorados+' já existiam e não foram importados de novo.':''));
     document.getElementById('configCard').style.display='none';carregar();
    }).catch(function(e){alert('Erro ao importar: '+e.message);});
-  }).catch(function(){alert('Não consegui ler esse arquivo.');});
+  }).catch(function(e){alert('Não consegui ler esse arquivo: '+e.message);});
  }
  if(window.XLSX)ler();
  else{var sc=document.createElement('script');
-  sc.src='https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js';
+  sc.src='https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js';
   sc.onload=ler;sc.onerror=function(){alert('Erro ao carregar o leitor de planilha.');};
   document.head.appendChild(sc);}
 }
