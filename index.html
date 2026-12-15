@@ -262,6 +262,13 @@ var CORES=['#14532d','#c4532e','#177e70','#e0a100','#5b7fb8','#8a5ba6','#b84a6e'
 function fmt(v){return v.toLocaleString('pt-BR',{style:'currency',currency:'BRL'});}
 var SB='https://jkvgtyligybzzfkptfoo.supabase.co';
 var SB_KEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imprdmd0eWxpZ3lienpma3B0Zm9vIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTczNTA2MjUsImV4cCI6MjExMjkyNjYyNX0.DC_gwPCzb0b2plaKHLoVryWGhAU8WLndkBw_zxsnoOM';
+(function(){var q=new URLSearchParams(location.search);
+ if(q.get('convite')){document.getElementById('convite').value=q.get('convite');
+  document.getElementById('convite').style.display='none';
+  if(q.get('email'))document.getElementById('email').value=q.get('email');
+  var aviso=document.createElement('div');aviso.className='small';
+  aviso.textContent='Você foi convidado(a) para o casal. Crie sua conta para entrar.';
+  document.getElementById('login').appendChild(aviso);}})();
 var sessao=JSON.parse(localStorage.getItem('sb_sessao')||'null');
 var CASAL=null,MEMBROS=[];
 var renovando=null;
