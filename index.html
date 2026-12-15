@@ -266,6 +266,11 @@ var SB_KEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI
  if(q.get('convite')){document.getElementById('convite').value=q.get('convite');
   document.getElementById('convite').style.display='none';
   if(q.get('email'))document.getElementById('email').value=q.get('email');
+  if(q.get('nome'))document.getElementById('nome').value=q.get('nome');
+  document.getElementById('nome').readOnly=true;
+  document.getElementById('email').readOnly=true;
+  var btns=document.querySelectorAll('#login button');
+  btns.forEach(function(b){if(b.textContent.trim()==='Entrar')b.style.display='none';});
   var aviso=document.createElement('div');aviso.className='small';
   aviso.textContent='Você foi convidado(a) para o casal. Crie sua conta para entrar.';
   document.getElementById('login').appendChild(aviso);}})();
@@ -426,14 +431,15 @@ function api(a,d){
 }
 function gerarConvite(){
  var email=document.getElementById('cfgEmailB').value.trim();
- if(!email){alert('Informe o e-mail do participante 2 e salve as configurações primeiro.');return;}
+ var nome=document.getElementById('cfgNomeB').value.trim();
+ if(!nome||!email){alert('Nome e e-mail do participante 2 são obrigatórios para gerar o link de convite.');return;}
  var codigo=String(Math.floor(100000+Math.random()*900000));
  var B=MEMBROS[1];if(!B){alert('Participante 2 não encontrado.');return;}
  sbFetch('/rest/v1/membros?id=eq.'+B.id,{method:'PATCH',
   body:JSON.stringify({email:email,codigo_convite:codigo})})
  .then(function(){
   var link=location.origin+location.pathname+'?convite='+codigo+
-   '&email='+encodeURIComponent(email);
+   '&email='+encodeURIComponent(email)+'&nome='+encodeURIComponent(nome);
   document.getElementById('conviteGerado').innerHTML=
    'Link de convite para '+email+':<br><input readonly value="'+link+
    '" onclick="this.select()"><br><button class="sec" onclick="navigator.clipboard&&navigator.clipboard.writeText(\''+link+'\');this.textContent=\'Copiado!\'">Copiar link</button>';
