@@ -958,10 +958,11 @@ function importarXlsx(input){
    if(cfg.pessoa_a||cfg.pessoa_b){
     promessa=api('salvarConfig',{config:{
      pessoa_a:cfg.pessoa_a||CFG.pessoa_a,pessoa_b:cfg.pessoa_b||CFG.pessoa_b,
+     email_a:cfg.email_a||CFG.email_a||'',email_b:cfg.email_b||CFG.email_b||'',
      divisao_a:Number(cfg.divisao_a||CFG.divisao_a),
      cor_a:cfg.cor_a||CFG.cor_a,cor_b:cfg.cor_b||CFG.cor_b,
-     vencimento_a:Number(cfg.vencimento_a||0),vencimento_b:Number(cfg.vencimento_b||0),
-     fechamento_a:Number(cfg.fechamento_a||0),fechamento_b:Number(cfg.fechamento_b||0),
+     vencimento_a:Number(cfg.vencimento_a||CFG.vencimento_a||0),vencimento_b:Number(cfg.vencimento_b||CFG.vencimento_b||0),
+     fechamento_a:Number(cfg.fechamento_a||CFG.fechamento_a||0),fechamento_b:Number(cfg.fechamento_b||CFG.fechamento_b||0),
      orcamento_mensal:Number(cfg.orcamento_mensal||CFG.orcamento_mensal)}})
      .then(function(){return api('getConfig');})
      .then(function(c){CFG=c;aplicarConfig();});
