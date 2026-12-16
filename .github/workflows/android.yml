@@ -1,5 +1,10 @@
 name: Android AAB
-on: [workflow_dispatch, push]
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'financas-casal-capacitor.zip'
+      - '.github/workflows/android.yml'
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -9,8 +14,12 @@ jobs:
         with: {distribution: temurin, java-version: '17'}
       - uses: actions/setup-node@v4
         with: {node-version: '20'}
-      - name: Extrair projeto Capacitor
-        run: unzip -o financas-casal-capacitor.zip -d capacitor && cd capacitor/financas-casal-capacitor && npm install --no-audit --no-fund && npx cap sync android
+      - name: Extrair projeto Capacitor e usar o index.html atual
+        run: |
+          unzip -o financas-casal-capacitor.zip -d capacitor
+          cp index.html capacitor/financas-casal-capacitor/www/index.html
+          cp icon-192.png icon-512.png capacitor/financas-casal-capacitor/www/
+          cd capacitor/financas-casal-capacitor && npm install --no-audit --no-fund && npx cap sync android
       - name: Compilar AAB
         run: cd capacitor/financas-casal-capacitor/android && ./gradlew bundleRelease --console=plain
       - uses: actions/upload-artifact@v4
