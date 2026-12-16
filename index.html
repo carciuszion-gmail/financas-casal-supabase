@@ -22,11 +22,11 @@ h1{font-family:'Bricolage Grotesque',sans-serif;font-size:26px;margin:6px 0 2px}
 .pos{color:#15803d}.neg{color:#b91c1c}
 .progress{height:10px;background:#dce8de;border-radius:6px;overflow:hidden;margin-top:8px}
 .progress>div{height:100%;background:var(--green2);border-radius:6px}
-.people{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-.person{border-radius:18px;padding:16px;color:#fff}
+.people{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.person{border-radius:18px;padding:16px;color:#fff;min-width:0;overflow:hidden}
 .person.a{background:var(--a)}.person.b{background:var(--b)}
 .person .name{font-family:'Bricolage Grotesque';font-weight:800;font-size:18px}
-.person .amt{font-size:22px;font-weight:800;margin-top:6px}.person .small{opacity:.9;font-size:12px;color:#fff}
+.person .amt{font-size:clamp(17px,5.2vw,22px);white-space:nowrap;font-weight:800;margin-top:6px}.person .small{opacity:.9;font-size:12px;color:#fff}
 input,select,button{font-size:16px;padding:12px;border-radius:14px;border:1px solid #cfdccf;margin:4px 0;width:100%}
 button{background:var(--green);color:#fff;border:0;font-weight:600;cursor:pointer}
 button.sec{background:#e3eee5;color:var(--green)}
