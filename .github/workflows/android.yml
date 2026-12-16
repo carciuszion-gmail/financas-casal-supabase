@@ -1,0 +1,17 @@
+name: Android AAB
+on: [workflow_dispatch, push]
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: {distribution: temurin, java-version: '17'}
+      - uses: actions/setup-node@v4
+        with: {node-version: '20'}
+      - name: Extrair projeto Capacitor
+        run: unzip -o financas-casal-capacitor.zip -d capacitor && cd capacitor && npm install --no-audit --no-fund && npx cap sync android
+      - name: Compilar AAB
+        run: cd capacitor/android && ./gradlew bundleRelease --console=plain
+      - uses: actions/upload-artifact@v4
+        with: {name: financas-do-casal-aab, path: capacitor/android/app/build/outputs/bundle/release/*.aab}
