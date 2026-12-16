@@ -246,8 +246,16 @@ function salvarConfig(){
   orcamento_mensal:parseFloat(document.getElementById('cfgOrcamento').value)||20000,
   email_a:document.getElementById('cfgEmailA').value.trim(),email_b:document.getElementById('cfgEmailB').value.trim()};
  var mudouPct=nova.divisao_a!==CFG.divisao_a;
- var recalcular=false;
- if(mudouPct)recalcular=confirm('O novo percentual vale, por padrão, só para os novos lançamentos.\n\nQuer recalcular também os lançamentos antigos do casal com o novo percentual?');
+ if(mudouPct){window._novaConfig=nova;
+  document.getElementById('modalPct').style.display='flex';return;}
+ executarSalvarConfig(nova,false);
+}
+function responderPct(recalcular){
+ document.getElementById('modalPct').style.display='none';
+ if(recalcular===null)return;
+ executarSalvarConfig(window._novaConfig,recalcular);
+}
+function executarSalvarConfig(nova,recalcular){
  api('salvarConfig',{config:nova}).then(function(){
   if(recalcular)return api('recalcularDivisao',{pct:nova.divisao_a});
  }).then(function(){
@@ -981,4 +989,12 @@ function importarXlsx(input){
   sc.onload=ler;sc.onerror=function(){alert('Erro ao carregar o leitor de planilha.');};
   document.head.appendChild(sc);}
 }
-</script></body></html>
+</script><div id="modalPct" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:99;align-items:center;justify-content:center;padding:20px">
+<div class="card" style="max-width:420px;width:100%">
+<b>Percentual de divisão alterado</b>
+<p class="small">O novo percentual vale, por padrão, só para os novos lançamentos. Quer recalcular também os lançamentos antigos do casal?</p>
+<button onclick="responderPct(true)">Sim (recalcular lançamentos anteriores)</button>
+<button class="sec" onclick="responderPct(false)">Não (usar apenas nos novos lançamentos)</button>
+<button class="sec" onclick="responderPct(null)">Cancelar</button>
+</div></div>
+</body></html>
