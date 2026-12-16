@@ -10,8 +10,8 @@ jobs:
       - uses: actions/setup-node@v4
         with: {node-version: '20'}
       - name: Extrair projeto Capacitor
-        run: unzip -o financas-casal-capacitor.zip -d capacitor && cd capacitor && npm install --no-audit --no-fund && npx cap sync android
+        run: unzip -o financas-casal-capacitor.zip -d capacitor && cd capacitor/financas-casal-capacitor && npm install --no-audit --no-fund && npx cap sync android
       - name: Compilar AAB
-        run: cd capacitor/android && ./gradlew bundleRelease --console=plain
+        run: cd capacitor/financas-casal-capacitor/android && ./gradlew bundleRelease --console=plain
       - uses: actions/upload-artifact@v4
-        with: {name: financas-do-casal-aab, path: capacitor/android/app/build/outputs/bundle/release/*.aab}
+        with: {name: financas-do-casal-aab, path: capacitor/financas-casal-capacitor/android/app/build/outputs/bundle/release/*.aab}
