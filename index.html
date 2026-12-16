@@ -88,7 +88,6 @@ button.sec{background:#e3eee5;color:var(--green)}
 <div class="small"><b>Participante 2</b></div>
 <div class="small">Nome</div><input id="cfgNomeB">
 <div class="small">E-mail</div><input id="cfgEmailB" type="email">
-<button class="sec" onclick="gerarConvite()">Gerar link de convite</button><div class="small" id="conviteGerado"></div>
 <div class="small">Cor</div><div id="cfgCorB" style="display:flex;gap:8px;margin:6px 0"></div>
 <div class="small">Percentual do rateio (%)</div>
 <input id="cfgDivisaoB" type="number" min="0" max="100" step="1" oninput="sincronizarRateio('b')">
@@ -98,6 +97,7 @@ button.sec{background:#e3eee5;color:var(--green)}
 <input id="cfgVencB" type="number" min="1" max="31" step="1" placeholder="Ex.: 6">
 </div>
 </div>
+<div class="row"><button class="sec" onclick="gerarConvite()">Gerar link de convite</button></div><div class="small" id="conviteGerado"></div>
 <div class="small">Orçamento mensal (valor referente a todas as entradas do casal)</div>
 <input id="cfgOrcamento" type="number" min="0" step="0.01" placeholder="Ex.: 20000">
 <div class="row"><button class="sec" onclick="document.getElementById('configCard').style.display='none'">Cancelar</button>
