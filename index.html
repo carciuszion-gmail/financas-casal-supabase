@@ -62,7 +62,7 @@ button.sec{background:#e3eee5;color:var(--green)}
 <h1>Finanças do Casal</h1>
 <button class="iconbtn" aria-label="Configurações" onclick="abrirConfig()" style="color:var(--ink);margin-left:auto">
 <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button><button class="iconbtn" aria-label="Sair" onclick="sair()" style="color:var(--ink)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="m16 17 5-5-5-5"/><path d="M21 12H9"/></svg></button></div>
-<div class="sub" id="subtitulo">Carcius &amp; Euziane · gastos divididos com carinho</div>
+<div class="sub" id="subtitulo">prosperando juntos</div>
 <div class="card" id="login"><b>Entrar</b>
 <input id="nome" placeholder="Seu nome (só no primeiro acesso)">
 <input id="email" type="email" placeholder="E-mail">
@@ -190,7 +190,8 @@ var usuario=localStorage.getItem('usuario')||'';
 var CFG={pessoa_a:'Carcius',pessoa_b:'Euziane',divisao_a:50,cor_a:'#c4532e',cor_b:'#2563eb',vencimento_a:0,vencimento_b:0,fechamento_a:0,fechamento_b:0,orcamento_mensal:20000};
 var CORES_PART=['#c4532e','#2563eb','#7c3aed','#db2777','#d97706','#0891b2','#92400e'];
 function aplicarConfig(){
- document.getElementById('subtitulo').textContent=CFG.pessoa_a+' & '+CFG.pessoa_b+' · gastos divididos com carinho';
+ var outro=usuario===CFG.pessoa_a?CFG.pessoa_b:CFG.pessoa_a;
+ document.getElementById('subtitulo').textContent=usuario+' & '+outro+' · prosperando juntos';
  document.getElementById('nomeA').textContent=CFG.pessoa_a;
  document.getElementById('nomeB').textContent=CFG.pessoa_b;
  document.getElementById('cardA').style.background=CFG.cor_a;
