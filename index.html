@@ -40,6 +40,11 @@ button.sec{background:#e3eee5;color:var(--green)}
 .pill{flex:1;min-width:0;border-radius:999px;padding:15px 6px;font-size:15px;white-space:nowrap}
 .pill.voice{background:#fff;color:var(--green);border:2px solid var(--green)}
 #formCard{display:none}
+.senhaWrap{position:relative}
+.senhaWrap input{padding-right:48px}
+.olho{position:absolute;right:6px;top:50%;transform:translateY(-50%);background:none;border:0;width:auto;padding:8px;margin:0;color:var(--muted);cursor:pointer;line-height:0}
+.olho svg{width:20px;height:20px;display:block}
+#senhaErro{color:#b91c1c}
 .iconbtn{background:none;border:0;width:auto;padding:6px;margin:0;color:var(--muted);vertical-align:middle}
 .iconbtn svg{width:18px;height:18px;display:block}
 .item .right{display:flex;align-items:center;gap:2px;white-space:nowrap;flex:0 0 auto}
@@ -66,7 +71,11 @@ button.sec{background:#e3eee5;color:var(--green)}
 <div class="card" id="login"><b>Entrar</b>
 <input id="nome" placeholder="Seu nome (só no primeiro acesso)">
 <input id="email" type="email" placeholder="E-mail">
-<input id="senha" type="password" placeholder="Senha">
+<div class="senhaWrap"><input id="senha" type="password" placeholder="Senha" autocomplete="current-password" oninput="conferirSenhas()">
+<button type="button" class="olho" aria-label="Mostrar senha" aria-pressed="false" onclick="alternarSenha('senha',this)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg></button></div>
+<div class="senhaWrap"><input id="senha2" type="password" placeholder="Confirmar senha (só ao criar conta)" autocomplete="new-password" oninput="conferirSenhas()">
+<button type="button" class="olho" aria-label="Mostrar confirmação de senha" aria-pressed="false" onclick="alternarSenha('senha2',this)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg></button></div>
+<div class="small" id="senhaErro"></div>
 <input id="convite" type="hidden">
 <div class="row"><button class="sec" onclick="cadastrar()">Criar conta</button>
 <button onclick="entrar()">Entrar</button></div><div class="small" id="loginErro"></div></div>
@@ -278,6 +287,8 @@ var SB_KEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI
   if(q.get('nome'))document.getElementById('nome').value=q.get('nome');
   document.getElementById('nome').readOnly=true;
   document.getElementById('email').readOnly=true;
+  document.getElementById('senha').autocomplete='new-password';
+  document.getElementById('senha2').placeholder='Confirmar senha';
   var btns=document.querySelectorAll('#login button');
   btns.forEach(function(b){if(b.textContent.trim()==='Entrar')b.style.display='none';});
   var titulo=document.querySelector('#login b');if(titulo)titulo.textContent='Convite';
@@ -468,6 +479,22 @@ function guardarSessao(r){
   localStorage.setItem('usuario',usuario);mostrar();})
  .catch(function(e){document.getElementById('loginErro').textContent=e.message;throw e;});
 }
+var OLHO='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>';
+var OLHO_FECHADO='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/></svg>';
+function alternarSenha(id,btn){
+ var campo=document.getElementById(id);
+ var mostrar=campo.type==='password';
+ campo.type=mostrar?'text':'password';
+ btn.innerHTML=mostrar?OLHO_FECHADO:OLHO;
+ btn.setAttribute('aria-pressed',mostrar?'true':'false');
+ btn.setAttribute('aria-label',(mostrar?'Esconder ':'Mostrar ')+(id==='senha2'?'confirmação de senha':'senha'));
+ campo.focus();
+}
+function conferirSenhas(){
+ var s=document.getElementById('senha').value;
+ var s2=document.getElementById('senha2').value;
+ document.getElementById('senhaErro').textContent=(s2&&s!==s2)?'As senhas não coincidem.':'';
+}
 function entrar(){
  sbFetch('/auth/v1/token?grant_type=password',{method:'POST',body:JSON.stringify(
   {email:document.getElementById('email').value.trim(),password:document.getElementById('senha').value})})
@@ -475,8 +502,21 @@ function entrar(){
  .catch(function(e){document.getElementById('loginErro').textContent=e.message;});
 }
 function cadastrar(){
+ var senha=document.getElementById('senha').value;
+ var senha2=document.getElementById('senha2').value;
+ if(!senha){
+  document.getElementById('loginErro').textContent='Digite uma senha para criar a conta.';
+  document.getElementById('senha').focus();return;
+ }
+ if(senha!==senha2){
+  document.getElementById('senhaErro').textContent='As senhas não coincidem.';
+  document.getElementById('loginErro').textContent='As senhas não coincidem. Confira a senha e a confirmação e tente de novo.';
+  document.getElementById('senha2').focus();return;
+ }
+ document.getElementById('senhaErro').textContent='';
+ document.getElementById('loginErro').textContent='';
  sbFetch('/auth/v1/signup',{method:'POST',body:JSON.stringify(
-  {email:document.getElementById('email').value.trim(),password:document.getElementById('senha').value})})
+  {email:document.getElementById('email').value.trim(),password:senha})})
  .then(function(r){
   if(r.access_token)return guardarSessao(r);
   document.getElementById('loginErro').textContent='Conta criada. Confirme pelo e-mail e depois entre.';})
