@@ -45,11 +45,13 @@ button.sec{background:#e3eee5;color:var(--green)}
 .olho{position:absolute;right:6px;top:50%;transform:translateY(-50%);background:none;border:0;width:auto;padding:8px;margin:0;color:var(--muted);cursor:pointer;line-height:0}
 .olho svg{width:20px;height:20px;display:block}
 #senhaErro{color:#b91c1c}
+.trocarModo{text-align:center;margin-top:10px}
+.trocarModo button{background:none;border:0;width:auto;padding:4px;margin:0;color:var(--green);font-size:14px;font-weight:600;text-decoration:underline;cursor:pointer}
 .iconbtn{background:none;border:0;width:auto;padding:6px;margin:0;color:var(--muted);vertical-align:middle}
 .iconbtn svg{width:18px;height:18px;display:block}
 .item .right{display:flex;align-items:center;gap:2px;white-space:nowrap;flex:0 0 auto}
 .item .left{min-width:0}
-@media(prefers-color-scheme:dark){:root{--bg:#101711;--card:#1b261e;--ink:#e8f0e9;--muted:#9db3a2;--line:#2a3a2e}input,select{background:#243228;color:var(--ink);border-color:#33473a}.bottom{background:rgba(16,23,17,.92)}}
+@media(prefers-color-scheme:dark){:root{--bg:#101711;--card:#1b261e;--ink:#e8f0e9;--muted:#9db3a2;--line:#2a3a2e}input,select{background:#243228;color:var(--ink);border-color:#33473a}.bottom{background:rgba(16,23,17,.92)}.trocarModo button{color:#8fd8ab}}
 .item{align-items:flex-start}.item .left{text-align:left;flex:1;min-width:0}
 @media(min-width:900px){
  .wrap{max-width:1100px;padding:28px 32px 120px}
@@ -68,17 +70,19 @@ button.sec{background:#e3eee5;color:var(--green)}
 <button class="iconbtn" aria-label="Configurações" onclick="abrirConfig()" style="color:var(--ink);margin-left:auto">
 <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button><button class="iconbtn" aria-label="Sair" onclick="sair()" style="color:var(--ink)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="m16 17 5-5-5-5"/><path d="M21 12H9"/></svg></button></div>
 <div class="sub" id="subtitulo">prosperando juntos</div>
-<div class="card" id="login"><b>Entrar</b>
-<input id="nome" placeholder="Seu nome (só no primeiro acesso)">
-<input id="email" type="email" placeholder="E-mail">
-<div class="senhaWrap"><input id="senha" type="password" placeholder="Senha" autocomplete="current-password" oninput="conferirSenhas()">
+<div class="card" id="login"><b id="loginTitulo">Entrar</b>
+<input id="nome" placeholder="Seu nome" autocomplete="name" style="display:none" onkeydown="if(event.key==='Enter')acaoPrincipal()">
+<input id="email" type="email" placeholder="E-mail" autocomplete="email" onkeydown="if(event.key==='Enter')acaoPrincipal()">
+<div class="senhaWrap"><input id="senha" type="password" placeholder="Senha" autocomplete="current-password" oninput="conferirSenhas()" onkeydown="if(event.key==='Enter')acaoPrincipal()">
 <button type="button" class="olho" aria-label="Mostrar senha" aria-pressed="false" onclick="alternarSenha('senha',this)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg></button></div>
-<div class="senhaWrap"><input id="senha2" type="password" placeholder="Confirmar senha (só ao criar conta)" autocomplete="new-password" oninput="conferirSenhas()">
+<div class="senhaWrap" id="senha2Wrap" style="display:none"><input id="senha2" type="password" placeholder="Confirmar senha" autocomplete="new-password" oninput="conferirSenhas()" onkeydown="if(event.key==='Enter')acaoPrincipal()">
 <button type="button" class="olho" aria-label="Mostrar confirmação de senha" aria-pressed="false" onclick="alternarSenha('senha2',this)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg></button></div>
-<div class="small" id="senhaErro"></div>
+<div class="small" id="senhaErro" style="display:none"></div>
 <input id="convite" type="hidden">
-<div class="row"><button class="sec" onclick="cadastrar()">Criar conta</button>
-<button onclick="entrar()">Entrar</button></div><div class="small" id="loginErro"></div></div>
+<button id="btnPrincipal" onclick="acaoPrincipal()">Entrar</button>
+<div class="small" id="loginErro"></div>
+<div class="small trocarModo" id="trocarModo"><span id="trocarTexto">Ainda não tem conta?</span>
+<button type="button" id="btnTrocar" onclick="alternarModo()">Criar conta</button></div></div>
 <div class="card" id="configCard" style="display:none"><b>Configurações</b>
 <div class="cfgGrid">
 <div class="cfgPart">
@@ -280,21 +284,16 @@ var CORES=['#14532d','#c4532e','#177e70','#e0a100','#5b7fb8','#8a5ba6','#b84a6e'
 function fmt(v){return v.toLocaleString('pt-BR',{style:'currency',currency:'BRL'});}
 var SB='https://jkvgtyligybzzfkptfoo.supabase.co';
 var SB_KEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imprdmd0eWxpZ3lienpma3B0Zm9vIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTczNTA2MjUsImV4cCI6MjExMjkyNjYyNX0.DC_gwPCzb0b2plaKHLoVryWGhAU8WLndkBw_zxsnoOM';
+var modoAuth='entrar';
 (function(){var q=new URLSearchParams(location.search);
  if(q.get('convite')){document.getElementById('convite').value=q.get('convite');
-  document.getElementById('convite').style.display='none';
   if(q.get('email'))document.getElementById('email').value=q.get('email');
   if(q.get('nome'))document.getElementById('nome').value=q.get('nome');
   document.getElementById('nome').readOnly=true;
   document.getElementById('email').readOnly=true;
-  document.getElementById('senha').autocomplete='new-password';
-  document.getElementById('senha2').placeholder='Confirmar senha';
-  var btns=document.querySelectorAll('#login button');
-  btns.forEach(function(b){if(b.textContent.trim()==='Entrar')b.style.display='none';});
-  var titulo=document.querySelector('#login b');if(titulo)titulo.textContent='Convite';
+  aplicarModo('convite');
   var aviso=document.createElement('div');aviso.className='small';
   aviso.textContent='Você foi convidado(a) para o casal. Crie sua conta para entrar.';
-  var tit=document.querySelector('#login b');if(tit)tit.textContent='Convite';
   document.getElementById('login').appendChild(aviso);}})();
 var sessao=JSON.parse(localStorage.getItem('sb_sessao')||'null');
 var CASAL=null,MEMBROS=[];
@@ -477,7 +476,7 @@ function guardarSessao(r){
    body:JSON.stringify({p_email:sessao.user.email,p_codigo:codigo})}):Promise.resolve();
  return antes.then(function(){return garantirCasal(document.getElementById('nome').value.trim());}).then(function(){
   localStorage.setItem('usuario',usuario);mostrar();})
- .catch(function(e){document.getElementById('loginErro').textContent=e.message;throw e;});
+ .catch(function(e){document.getElementById('loginErro').textContent=traduzirErroAuth(e);throw e;});
 }
 var OLHO='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>';
 var OLHO_FECHADO='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/></svg>';
@@ -490,18 +489,90 @@ function alternarSenha(id,btn){
  btn.setAttribute('aria-label',(mostrar?'Esconder ':'Mostrar ')+(id==='senha2'?'confirmação de senha':'senha'));
  campo.focus();
 }
+function aplicarModo(modo){
+ modoAuth=modo;
+ var criar=modo!=='entrar';
+ document.getElementById('loginTitulo').textContent=
+  modo==='convite'?'Convite':(criar?'Criar conta':'Entrar');
+ document.getElementById('nome').style.display=criar?'':'none';
+ document.getElementById('senha2Wrap').style.display=criar?'':'none';
+ document.getElementById('senhaErro').style.display=criar?'':'none';
+ if(!criar)document.getElementById('senhaErro').textContent='';
+ document.getElementById('senha').autocomplete=criar?'new-password':'current-password';
+ document.getElementById('btnPrincipal').textContent=criar?'Criar conta':'Entrar';
+ document.getElementById('trocarModo').style.display=modo==='convite'?'none':'';
+ document.getElementById('trocarTexto').textContent=
+  criar?'Já tem conta?':'Ainda não tem conta?';
+ document.getElementById('btnTrocar').textContent=criar?'Entrar':'Criar conta';
+ document.getElementById('loginErro').textContent='';
+ ['senha','senha2'].forEach(function(id){
+  var campo=document.getElementById(id);
+  campo.type='password';
+  var btn=campo.parentNode.querySelector('.olho');
+  if(btn){if(typeof OLHO!=='undefined'&&OLHO)btn.innerHTML=OLHO;
+   btn.setAttribute('aria-pressed','false');
+   btn.setAttribute('aria-label','Mostrar '+(id==='senha2'?'confirmação de senha':'senha'));}
+ });
+}
+function alternarModo(){
+ aplicarModo(modoAuth==='entrar'?'cadastrar':'entrar');
+ document.getElementById(modoAuth==='cadastrar'?'nome':'email').focus();
+}
+function acaoPrincipal(){
+ if(modoAuth==='entrar')entrar();else cadastrar();
+}
+function traduzirErroAuth(e){
+ var m=(e&&e.message)||String(e||'');
+ if(/invalid login credentials/i.test(m))return 'E-mail ou senha incorretos.';
+ if(/email not confirmed/i.test(m))return 'Confirme seu e-mail antes de entrar.';
+ if(/user already registered|already been registered|already exists/i.test(m))
+  return 'Este e-mail já tem conta. Entre com sua senha.';
+ if(/password should be at least|password.*at least/i.test(m))
+  return 'A senha é muito curta. Use uma senha maior.';
+ if(/invalid email|unable to validate email/i.test(m))
+  return 'E-mail inválido. Confira e tente de novo.';
+ if(/rate limit|too many requests/i.test(m))
+  return 'Muitas tentativas. Aguarde um pouco e tente de novo.';
+ if(/failed to fetch|network/i.test(m))
+  return 'Sem conexão. Confira a internet e tente de novo.';
+ if(/signups not allowed|signup.*disabled/i.test(m))
+  return 'Cadastro desativado no momento.';
+ if(/[áàâãéêíóôõúç]/i.test(m))return m;
+ return 'Não foi possível concluir. Tente de novo.';
+}
 function conferirSenhas(){
+ if(modoAuth==='entrar'){document.getElementById('senhaErro').textContent='';return;}
  var s=document.getElementById('senha').value;
  var s2=document.getElementById('senha2').value;
  document.getElementById('senhaErro').textContent=(s2&&s!==s2)?'As senhas não coincidem.':'';
 }
+function emailValido(){
+ var email=document.getElementById('email').value.trim();
+ if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){
+  document.getElementById('loginErro').textContent='Digite um e-mail válido.';
+  document.getElementById('email').focus();return null;
+ }
+ return email;
+}
 function entrar(){
+ var email=emailValido();if(!email)return;
+ if(!document.getElementById('senha').value){
+  document.getElementById('loginErro').textContent='Digite sua senha.';
+  document.getElementById('senha').focus();return;
+ }
+ document.getElementById('loginErro').textContent='';
  sbFetch('/auth/v1/token?grant_type=password',{method:'POST',body:JSON.stringify(
-  {email:document.getElementById('email').value.trim(),password:document.getElementById('senha').value})})
+  {email:email,password:document.getElementById('senha').value})})
  .then(guardarSessao)
- .catch(function(e){document.getElementById('loginErro').textContent=e.message;});
+ .catch(function(e){document.getElementById('loginErro').textContent=traduzirErroAuth(e);});
 }
 function cadastrar(){
+ var nome=document.getElementById('nome').value.trim();
+ if(!nome){
+  document.getElementById('loginErro').textContent='Digite seu nome para criar a conta.';
+  document.getElementById('nome').focus();return;
+ }
+ var email=emailValido();if(!email)return;
  var senha=document.getElementById('senha').value;
  var senha2=document.getElementById('senha2').value;
  if(!senha){
@@ -516,11 +587,11 @@ function cadastrar(){
  document.getElementById('senhaErro').textContent='';
  document.getElementById('loginErro').textContent='';
  sbFetch('/auth/v1/signup',{method:'POST',body:JSON.stringify(
-  {email:document.getElementById('email').value.trim(),password:senha})})
+  {email:email,password:senha})})
  .then(function(r){
   if(r.access_token)return guardarSessao(r);
   document.getElementById('loginErro').textContent='Conta criada. Confirme pelo e-mail e depois entre.';})
- .catch(function(e){document.getElementById('loginErro').textContent=e.message;});
+ .catch(function(e){document.getElementById('loginErro').textContent=traduzirErroAuth(e);});
 }
 function sair(){localStorage.removeItem('usuario');localStorage.removeItem('sb_sessao');location.reload();}
 function mostrar(){document.getElementById('login').style.display='none';document.getElementById('app').style.display='block';
