@@ -81,6 +81,8 @@ button.sec{background:#e3eee5;color:var(--green)}
 <input id="convite" type="hidden">
 <button id="btnPrincipal" onclick="acaoPrincipal()">Entrar</button>
 <div class="small" id="loginErro"></div>
+<div class="small trocarModo" id="esqueciWrap">
+<button type="button" id="btnEsqueci" onclick="esqueciSenha()">Esqueci a senha</button></div>
 <div class="small trocarModo" id="trocarModo"><span id="trocarTexto">Ainda não tem conta?</span>
 <button type="button" id="btnTrocar" onclick="alternarModo()">Criar conta</button></div></div>
 <div class="card" id="configCard" style="display:none"><b>Configurações</b>
@@ -492,15 +494,20 @@ function alternarSenha(id,btn){
 function aplicarModo(modo){
  modoAuth=modo;
  var criar=modo!=='entrar';
+ var recuperar=modo==='recuperar';
  document.getElementById('loginTitulo').textContent=
-  modo==='convite'?'Convite':(criar?'Criar conta':'Entrar');
- document.getElementById('nome').style.display=criar?'':'none';
+  recuperar?'Criar senha nova':(modo==='convite'?'Convite':(criar?'Criar conta':'Entrar'));
+ document.getElementById('nome').style.display=(criar&&!recuperar)?'':'none';
+ document.getElementById('email').style.display=recuperar?'none':'';
+ document.getElementById('senha').placeholder=recuperar?'Senha nova':'Senha';
  document.getElementById('senha2Wrap').style.display=criar?'':'none';
  document.getElementById('senhaErro').style.display=criar?'':'none';
  if(!criar)document.getElementById('senhaErro').textContent='';
  document.getElementById('senha').autocomplete=criar?'new-password':'current-password';
- document.getElementById('btnPrincipal').textContent=criar?'Criar conta':'Entrar';
- document.getElementById('trocarModo').style.display=modo==='convite'?'none':'';
+ document.getElementById('btnPrincipal').textContent=
+  recuperar?'Salvar senha nova':(criar?'Criar conta':'Entrar');
+ document.getElementById('esqueciWrap').style.display=modo==='entrar'?'':'none';
+ document.getElementById('trocarModo').style.display=(modo==='convite'||recuperar)?'none':'';
  document.getElementById('trocarTexto').textContent=
   criar?'Já tem conta?':'Ainda não tem conta?';
  document.getElementById('btnTrocar').textContent=criar?'Entrar':'Criar conta';
@@ -519,7 +526,9 @@ function alternarModo(){
  document.getElementById(modoAuth==='cadastrar'?'nome':'email').focus();
 }
 function acaoPrincipal(){
- if(modoAuth==='entrar')entrar();else cadastrar();
+ if(modoAuth==='entrar')entrar();
+ else if(modoAuth==='recuperar')salvarSenhaNova();
+ else cadastrar();
 }
 function traduzirErroAuth(e){
  var m=(e&&e.message)||String(e||'');
@@ -533,6 +542,12 @@ function traduzirErroAuth(e){
   return 'E-mail inválido. Confira e tente de novo.';
  if(/rate limit|too many requests/i.test(m))
   return 'Muitas tentativas. Aguarde um pouco e tente de novo.';
+ if(/security purposes|only request this after/i.test(m))
+  return 'Aguarde um pouco antes de pedir outro link.';
+ if(/different from the old|should be different/i.test(m))
+  return 'A senha nova precisa ser diferente da senha atual.';
+ if(/weak password|password is too weak/i.test(m))
+  return 'Senha fraca. Use uma senha maior e menos óbvia.';
  if(/failed to fetch|network/i.test(m))
   return 'Sem conexão. Confira a internet e tente de novo.';
  if(/signups not allowed|signup.*disabled/i.test(m))
@@ -592,6 +607,92 @@ function cadastrar(){
   if(r.access_token)return guardarSessao(r);
   document.getElementById('loginErro').textContent='Conta criada. Confirme pelo e-mail e depois entre.';})
  .catch(function(e){document.getElementById('loginErro').textContent=traduzirErroAuth(e);});
+}
+var enviandoRecuperacao=false;
+function esqueciSenha(){
+ if(enviandoRecuperacao)return;
+ if(!document.getElementById('email').value.trim()){
+  document.getElementById('loginErro').textContent=
+   'Digite seu e-mail para receber o link de recuperação.';
+  document.getElementById('email').focus();return;
+ }
+ var email=emailValido();if(!email)return;
+ enviandoRecuperacao=true;
+ var btn=document.getElementById('btnEsqueci');
+ btn.disabled=true;btn.textContent='Enviando…';
+ document.getElementById('loginErro').textContent='';
+ sbFetch('/auth/v1/recover?redirect_to='+
+  encodeURIComponent('https://carciuszion-gmail.github.io/financas-casal-supabase/'),
+  {method:'POST',body:JSON.stringify({email:email})})
+ .then(function(){
+  document.getElementById('loginErro').textContent=
+   'Se esse e-mail tiver conta, enviamos um link para criar uma senha nova. Confira sua caixa de entrada.';})
+ .catch(function(e){
+  document.getElementById('loginErro').textContent=traduzirErroAuth(e);})
+ .then(function(){
+  enviandoRecuperacao=false;btn.disabled=false;btn.textContent='Esqueci a senha';});
+}
+function detectarRecuperacao(){
+ if(!location.hash||location.hash.length<2)return false;
+ var p=new URLSearchParams(location.hash.substring(1));
+ var erro=p.get('error_description')||p.get('error');
+ if(erro){
+  history.replaceState(null,'',location.pathname+location.search);
+  aplicarModo('entrar');
+  document.getElementById('loginErro').textContent=
+   'O link expirou ou já foi usado. Toque em "Esqueci a senha" para receber outro.';
+  return true;
+ }
+ if(p.get('type')!=='recovery'||!p.get('access_token'))return false;
+ sessao={access_token:p.get('access_token'),refresh_token:p.get('refresh_token'),
+  token_type:p.get('token_type')||'bearer',
+  expires_in:Number(p.get('expires_in')||3600),user:null};
+ localStorage.setItem('sb_sessao',JSON.stringify(sessao));
+ history.replaceState(null,'',location.pathname+location.search);
+ aplicarModo('recuperar');
+ sbFetch('/auth/v1/user').then(function(u){
+  sessao.user=u;localStorage.setItem('sb_sessao',JSON.stringify(sessao));
+ }).catch(function(){});
+ document.getElementById('senha').focus();
+ return true;
+}
+function salvarSenhaNova(){
+ var senha=document.getElementById('senha').value;
+ var senha2=document.getElementById('senha2').value;
+ if(!senha){
+  document.getElementById('loginErro').textContent='Digite a senha nova.';
+  document.getElementById('senha').focus();return;
+ }
+ if(senha.length<6){
+  document.getElementById('loginErro').textContent=
+   'A senha precisa ter pelo menos 6 caracteres.';
+  document.getElementById('senha').focus();return;
+ }
+ if(senha!==senha2){
+  document.getElementById('senhaErro').textContent='As senhas não coincidem.';
+  document.getElementById('loginErro').textContent=
+   'As senhas não coincidem. Confira a senha e a confirmação e tente de novo.';
+  document.getElementById('senha2').focus();return;
+ }
+ document.getElementById('senhaErro').textContent='';
+ document.getElementById('loginErro').textContent='';
+ sbFetch('/auth/v1/user',{method:'PUT',body:JSON.stringify({password:senha})})
+ .then(function(u){
+  if(u&&u.id){sessao.user=u;localStorage.setItem('sb_sessao',JSON.stringify(sessao));}
+  alert('Senha alterada com sucesso.');
+  return guardarSessao(sessao).catch(function(){
+   aplicarModo('entrar');
+   document.getElementById('loginErro').textContent=
+    'Senha alterada. Entre com a senha nova.';});
+ })
+ .catch(function(e){
+  var m=(e&&e.message)||'';
+  if(/jwt|expired|invalid.*token|session.*(missing|not found)/i.test(m)){
+   aplicarModo('entrar');
+   document.getElementById('loginErro').textContent=
+    'O link expirou. Toque em "Esqueci a senha" para receber outro.';
+  }else document.getElementById('loginErro').textContent=traduzirErroAuth(e);
+ });
 }
 function sair(){localStorage.removeItem('usuario');localStorage.removeItem('sb_sessao');location.reload();}
 function mostrar(){document.getElementById('login').style.display='none';document.getElementById('app').style.display='block';
@@ -835,7 +936,7 @@ document.getElementById('tipo').value=/entrada|recebi|sal[aá]rio/.test(t)?'entr
 document.getElementById('descricao').value=t.replace(/sa[ií]da|entrada|de|reais/g,'').replace(/\d+(?:[.,]\d+)?/,'').trim()||'Lançamento por voz';
 document.getElementById('formCard').style.display='block';document.getElementById('formCard').scrollIntoView({behavior:'smooth'});};
 r.start();}
-if(sessao&&usuario)garantirCasal().then(mostrar).catch(function(){});
+if(!detectarRecuperacao()&&sessao&&usuario)garantirCasal().then(mostrar).catch(function(){});
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js');
 
 var importados=[];var faturaVencimento=null;
