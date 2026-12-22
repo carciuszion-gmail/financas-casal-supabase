@@ -23,6 +23,8 @@ jobs:
       - name: Compilar AAB e APK teste
         run: cd capacitor/financas-casal-capacitor/android && ./gradlew bundleRelease assembleDebug --console=plain
       - uses: actions/upload-artifact@v4
-        with: {name: financas-do-casal-aab, path: |
+        with:
+          name: financas-do-casal-aab
+          path: |
             capacitor/financas-casal-capacitor/android/app/build/outputs/bundle/release/*.aab
-            capacitor/financas-casal-capacitor/android/app/build/outputs/apk/debug/*.apk}
+            capacitor/financas-casal-capacitor/android/app/build/outputs/apk/debug/*.apk
