@@ -137,7 +137,8 @@ button.sairConta{background:#fee2e2;color:#991b1b}
 <div class="row"><button class="sec" onclick="document.getElementById('impXlsx').click()">Importar planilha (.xlsx)</button>
 <input id="impXlsx" type="file" accept=".xlsx" style="display:none" onchange="importarXlsx(this)"></div>
 <div class="row"><button class="sec" onclick="exportarXlsx()">Exportar planilha (.xlsx)</button>
-<button class="sairConta" onclick="sair()">Sair da conta</button></div></div>
+<button class="sairConta" onclick="sair()">Sair da conta</button></div>
+<div class="row" id="desfazerWrap" style="display:none"><button style="background:#fef3c7;color:#92400e" onclick="desfazerVinculo()">Desfazer o vínculo</button></div></div>
 <div class="card" id="notificacoesCard" style="display:none">
 <div style="display:flex;justify-content:space-between;align-items:center;gap:10px"><b>Notificações</b>
 <button class="sec" style="width:auto" onclick="fecharNotificacoes()">Voltar</button></div>
@@ -257,9 +258,14 @@ function abrirConfig(){
  }
  var card=document.getElementById('configCard');card.style.display='block';
  document.getElementById('cfgNomeA').value=CFG.pessoa_a;
- document.getElementById('cfgNomeB').value=CFG.pessoa_b;
  document.getElementById('cfgEmailA').value=CFG.email_a||'';
- document.getElementById('cfgEmailB').value=CFG.email_b||'';
+ // Participante 2 sem conta e sem convite pendente: campos em branco pra informar quem vai entrar
+ var B=MEMBROS[1],p2Livre=B&&!B.user_id&&!B.codigo_convite;
+ document.getElementById('cfgNomeB').value=p2Livre?'':CFG.pessoa_b;
+ document.getElementById('cfgEmailB').value=p2Livre?'':(CFG.email_b||'');
+ var eu=MEMBROS.filter(function(m){return sessao&&m.user_id===sessao.user.id;})[0];
+ var outro=MEMBROS.filter(function(m){return eu&&m.id!==eu.id&&m.user_id;})[0];
+ document.getElementById('desfazerWrap').style.display=outro?'':'none';
  document.getElementById('cfgDivisao').value=CFG.divisao_a;
  document.getElementById('cfgDivisaoB').value=100-CFG.divisao_a;
  document.getElementById('cfgVencA').value=CFG.vencimento_a||'';
@@ -1207,6 +1213,30 @@ function salvarSenhaNova(){
  });
 }
 function sair(){localStorage.removeItem('usuario');localStorage.removeItem('sb_sessao');location.reload();}
+function desfazerVinculo(){
+ var eu=MEMBROS.filter(function(m){return sessao&&m.user_id===sessao.user.id;})[0];
+ var outro=MEMBROS.filter(function(m){return eu&&m.id!==eu.id&&m.user_id;})[0];
+ if(!eu||!outro){alert('Não há outro participante com conta para desfazer o vínculo.');return;}
+ sbFetch('/rest/v1/rpc/saldo_acerto_casal',{method:'POST',body:'{}'}).then(function(saldo){
+  saldo=Number(saldo)||0;
+  var textoSaldo;
+  if(Math.abs(saldo)<0.005)textoSaldo='Vocês estão quites, sem diferença pendente.';
+  else if(saldo>0)textoSaldo='Saldo atual: '+CFG.pessoa_b+' deve '+fmt(saldo)+' para '+CFG.pessoa_a+
+   '. Ao fim vai ficar essa diferença de '+fmt(saldo)+' sem acerto.';
+  else textoSaldo='Saldo atual: '+CFG.pessoa_a+' deve '+fmt(-saldo)+' para '+CFG.pessoa_b+
+   '. Ao fim vai ficar essa diferença de '+fmt(-saldo)+' sem acerto.';
+  var ok=confirm('Desfazer o vínculo com '+outro.nome+'?\n\n'+
+   'A partir de agora as contas serão separadas: você não verá os próximos lançamentos de '+
+   outro.nome+' e '+outro.nome+' não verá os seus. O histórico até hoje é copiado para os dois. '+
+   outro.nome+' receberá uma mensagem avisando a separação a partir de hoje.\n\n'+textoSaldo+
+   '\n\nVocê será desconectado e, ao entrar de novo, estará sozinho(a) como Participante 1, podendo convidar outra pessoa.');
+  if(!ok)return;
+  return sbFetch('/rest/v1/rpc/desfazer_vinculo',{method:'POST',body:'{}'}).then(function(){
+   alert('Vínculo desfeito. Entre novamente para ver sua conta separada.');
+   sair();
+  });
+ }).catch(function(e){alert('Erro ao desfazer o vínculo: '+e.message);});
+}
 function mostrar(){document.getElementById('login').style.display='none';document.getElementById('app').style.display='block';
 document.getElementById('bottomBar').style.display='block';document.getElementById('btnNotificacoes').style.display='block';
 document.getElementById('mes').value=new Date().toISOString().substring(0,7);carregarConfig();carregar();

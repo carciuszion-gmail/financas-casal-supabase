@@ -213,3 +213,124 @@ begin
 end $$;
 revoke all on function public.registrar_dispositivo_push(text) from public, anon;
 grant execute on function public.registrar_dispositivo_push(text) to authenticated;
+-- Desfazer o vínculo + data de entrada do convidado
+alter table public.membros add column if not exists entrou_em date;
+
+create or replace function public.aceitar_convite(p_email text, p_codigo text)
+returns boolean language plpgsql security definer set search_path = public as $$
+declare n int;
+begin
+  update public.membros
+     set user_id = auth.uid(), entrou_em = coalesce(entrou_em, current_date)
+   where lower(email) = lower(p_email) and codigo_convite = p_codigo and user_id is null;
+  get diagnostics n = row_count;
+  return n > 0;
+end $$;
+
+-- Convidado só vê lançamentos da data que entrou pra frente (entrou_em nulo = desde sempre)
+drop policy if exists "lancamentos do meu casal" on public.lancamentos;
+create policy "lancamentos do meu casal" on public.lancamentos
+  for all
+  using (casal_id = public.meu_casal()
+         and data >= coalesce((select entrou_em from public.membros where user_id = auth.uid() limit 1), date '-infinity'))
+  with check (casal_id = public.meu_casal()
+         and data >= coalesce((select entrou_em from public.membros where user_id = auth.uid() limit 1), date '-infinity'));
+
+alter table public.notificacoes drop constraint if exists notificacoes_tipo_check;
+alter table public.notificacoes add constraint notificacoes_tipo_check
+  check (tipo in ('novo_lancamento','alteracao_lancamento','exclusao_lancamento','alteracao_configuracao','separacao'));
+
+-- Saldo do acerto do casal logado (positivo: participante 2 deve ao 1)
+create or replace function public.saldo_acerto_casal()
+returns numeric language plpgsql security definer stable set search_path = public as $$
+declare v_casal uuid := public.meu_casal(); v_a uuid; v_saldo numeric;
+begin
+  if v_casal is null then return 0; end if;
+  select id into v_a from public.membros where casal_id = v_casal order by ordem nulls last, criado_em limit 1;
+  select coalesce(sum(case
+      when tipo = 'acerto' then case when membro_id = v_a then valor else -valor end
+      when tipo <> 'entrada' and escopo = 'casal' then
+        case when membro_id = v_a then valor * (1 - divisao_pct/100) else -valor * divisao_pct/100 end
+      else 0 end), 0)
+    into v_saldo from public.lancamentos where casal_id = v_casal;
+  return v_saldo;
+end $$;
+revoke all on function public.saldo_acerto_casal() from public, anon;
+grant execute on function public.saldo_acerto_casal() to authenticated;
+
+create or replace function public.desfazer_vinculo()
+returns jsonb language plpgsql security definer set search_path = public as $$
+declare
+  eu public.membros; outro public.membros;
+  v_novo_casal uuid; eu_novo uuid; outro_ph uuid;
+  v_saldo numeric; v_texto_saldo text; v_data text := to_char(current_date, 'DD/MM/YYYY');
+  eu_era_b boolean;
+begin
+  select * into eu from public.membros where user_id = auth.uid() limit 1;
+  if eu.id is null then raise exception 'sem membro para o usuário logado'; end if;
+  select * into outro from public.membros
+   where casal_id = eu.casal_id and id <> eu.id and user_id is not null
+   order by ordem nulls last, criado_em limit 1;
+  if outro.id is null then raise exception 'não há outro participante com conta neste casal'; end if;
+  perform 1 from public.casais where id = eu.casal_id for update;
+  eu_era_b := (select id from public.membros where casal_id = eu.casal_id
+                order by ordem nulls last, criado_em limit 1) <> eu.id;
+  v_saldo := public.saldo_acerto_casal();
+  if abs(v_saldo) < 0.005 then
+    v_texto_saldo := 'Vocês estavam quites, sem diferença pendente.';
+  elsif v_saldo > 0 then
+    v_texto_saldo := (select nome from public.membros where casal_id = eu.casal_id order by ordem nulls last, criado_em offset 1 limit 1)
+      || ' devia R$ ' || replace(to_char(abs(v_saldo), 'FM999G999G990D00'), '.', ',')
+      || ' para ' || (select nome from public.membros where casal_id = eu.casal_id order by ordem nulls last, criado_em limit 1)
+      || ' e essa diferença ficou sem acerto.';
+  else
+    v_texto_saldo := (select nome from public.membros where casal_id = eu.casal_id order by ordem nulls last, criado_em limit 1)
+      || ' devia R$ ' || replace(to_char(abs(v_saldo), 'FM999G999G990D00'), '.', ',')
+      || ' para ' || (select nome from public.membros where casal_id = eu.casal_id order by ordem nulls last, criado_em offset 1 limit 1)
+      || ' e essa diferença ficou sem acerto.';
+  end if;
+
+  -- Novo casal de quem sai, com cópia do histórico
+  insert into public.casais (nome) values (eu.nome) returning id into v_novo_casal;
+  insert into public.configuracoes (casal_id, orcamento_mensal)
+    select v_novo_casal, orcamento_mensal from public.configuracoes where casal_id = eu.casal_id
+    on conflict (casal_id) do nothing;
+  insert into public.categorias (casal_id, nome)
+    select v_novo_casal, nome from public.categorias where casal_id = eu.casal_id
+    on conflict (casal_id, nome) do nothing;
+  insert into public.membros (casal_id, user_id, nome, email, cor, divisao_pct, fechamento_dia, vencimento_dia, ordem, entrou_em)
+    values (v_novo_casal, eu.user_id, eu.nome, eu.email, eu.cor, eu.divisao_pct, eu.fechamento_dia, eu.vencimento_dia, 1, null)
+    returning id into eu_novo;
+  insert into public.membros (casal_id, user_id, nome, email, cor, divisao_pct, fechamento_dia, vencimento_dia, ordem, entrou_em)
+    values (v_novo_casal, null, outro.nome, null, outro.cor, outro.divisao_pct, outro.fechamento_dia, outro.vencimento_dia, 2, null)
+    returning id into outro_ph;
+  insert into public.lancamentos (casal_id, membro_id, data, tipo, descricao, parcela, valor, categoria, escopo, divisao_pct, forma_pagamento, data_compra, criado_em)
+    select v_novo_casal,
+           case when membro_id = eu.id then eu_novo when membro_id = outro.id then outro_ph else null end,
+           data, tipo, descricao, parcela, valor, categoria, escopo,
+           case when eu_era_b then 100 - divisao_pct else divisao_pct end,
+           forma_pagamento, data_compra, criado_em
+      from public.lancamentos where casal_id = eu.casal_id;
+  update public.dispositivos_push set membro_id = eu_novo where membro_id = eu.id;
+
+  -- Notifica quem fica (push + sino pelo trigger existente)
+  insert into public.notificacoes (casal_id, destinatario_membro_id, autor_membro_id, tipo, titulo, corpo, dados)
+  values (eu.casal_id, outro.id, eu.id, 'separacao', 'Separação das contas',
+    eu.nome || ' desfez o vínculo em ' || v_data || '. A partir dessa data as contas estão separadas: '
+    || 'você não verá os próximos lançamentos de ' || eu.nome || ' e ' || eu.nome
+    || ' não verá os seus. O histórico até aqui foi copiado para os dois. ' || v_texto_saldo,
+    jsonb_build_object('deep_link','financasdocasal://notificacoes','data',current_date,'saldo',v_saldo));
+
+  -- Casal atual: quem fica vira participante 1; quem saiu vira espaço do participante 2
+  if not eu_era_b then
+    update public.lancamentos set divisao_pct = 100 - divisao_pct where casal_id = eu.casal_id;
+  end if;
+  update public.membros set ordem = 1 where id = outro.id;
+  update public.membros set user_id = null, email = null, codigo_convite = null, ordem = 2, entrou_em = null
+   where id = eu.id;
+  update public.casais set nome = outro.nome where id = eu.casal_id;
+
+  return jsonb_build_object('novo_casal', v_novo_casal, 'saldo', v_saldo, 'data', current_date);
+end $$;
+revoke all on function public.desfazer_vinculo() from public, anon;
+grant execute on function public.desfazer_vinculo() to authenticated;
