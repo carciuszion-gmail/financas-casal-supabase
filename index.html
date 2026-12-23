@@ -53,6 +53,14 @@ button.sec{background:#e3eee5;color:var(--green)}
 .trocarModo button{background:none;border:0;width:auto;padding:4px;margin:0;color:var(--green);font-size:14px;font-weight:600;text-decoration:underline;cursor:pointer}
 .iconbtn{background:none;border:0;width:auto;padding:6px;margin:0;color:var(--muted);vertical-align:middle}
 .iconbtn svg{width:18px;height:18px;display:block}
+.notifBtn{position:relative}
+.notifBadge{position:absolute;top:-4px;right:-6px;min-width:19px;height:19px;padding:0 5px;border-radius:999px;background:#b91c1c;color:#fff;font-size:11px;font-weight:800;line-height:19px;text-align:center}
+.notifItem{display:block;width:100%;text-align:left;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:16px;padding:14px;margin:10px 0;cursor:pointer}
+.notifItem.naoLida{border-color:var(--green2);box-shadow:inset 4px 0 0 var(--green2)}
+.notifItem .notifTitulo{font-weight:800;display:flex;justify-content:space-between;gap:10px}
+.notifItem .notifCorpo{white-space:pre-line;margin-top:6px;line-height:1.45}
+.notifItem .notifData{color:var(--muted);font-size:12px;margin-top:8px}
+.notifChip{flex:0 0 auto;background:#fee2e2;color:#991b1b;border-radius:999px;padding:2px 8px;font-size:11px;font-weight:800}
 .item .right{display:flex;align-items:center;gap:2px;white-space:nowrap;flex:0 0 auto}
 .item .left{min-width:0}
 @media(prefers-color-scheme:dark){:root{--bg:#101711;--card:#1b261e;--ink:#e8f0e9;--muted:#9db3a2;--line:#2a3a2e}input,select{background:#243228;color:var(--ink);border-color:#33473a}.bottom{background:rgba(16,23,17,.92)}.trocarModo button{color:#8fd8ab}}
@@ -71,7 +79,8 @@ button.sec{background:#e3eee5;color:var(--green)}
 </style></head><body><div class="wrap">
 <div style="display:flex;justify-content:space-between;align-items:center">
 <h1>Finanças do Casal</h1>
-<button class="iconbtn" aria-label="Configurações" onclick="abrirConfig()" style="color:var(--ink);margin-left:auto">
+<button class="iconbtn notifBtn" id="btnNotificacoes" aria-label="Notificações" onclick="abrirNotificacoes()" style="color:var(--ink);margin-left:auto;display:none">
+<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg><span class="notifBadge" id="badgeNotificacoes" style="display:none"></span></button><button class="iconbtn" aria-label="Configurações" onclick="abrirConfig()" style="color:var(--ink)">
 <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button><button class="iconbtn" aria-label="Sair" onclick="sair()" style="color:var(--ink)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="m16 17 5-5-5-5"/><path d="M21 12H9"/></svg></button></div>
 <div class="sub" id="subtitulo">prosperando juntos</div>
 <div class="card" id="login"><b id="loginTitulo">Entrar</b>
@@ -128,6 +137,11 @@ button.sec{background:#e3eee5;color:var(--green)}
 <input id="impXlsx" type="file" accept=".xlsx" style="display:none" onchange="importarXlsx(this)"></div>
 <div class="row"><button class="sec" onclick="exportarXlsx()">Exportar planilha (.xlsx)</button>
 <a href="https://supabase.com/dashboard" target="_blank" rel="noopener" style="flex:1;text-align:center;align-self:center">Abrir o Supabase</a></div></div>
+<div class="card" id="notificacoesCard" style="display:none">
+<div style="display:flex;justify-content:space-between;align-items:center;gap:10px"><b>Notificações</b>
+<button class="sec" style="width:auto" onclick="fecharNotificacoes()">Voltar</button></div>
+<div class="row"><button class="sec" id="btnMarcarTodas" onclick="marcarTodasNotificacoes()">Marcar todas como lidas</button></div>
+<div id="listaNotificacoes"><p class="small">Carregando…</p></div></div>
 <div id="app" style="display:none">
 <div class="row"><input type="month" id="mes" onchange="carregar()"></div>
 <div class="hero"><div class="lbl">Saldo entre vocês</div><div class="big" id="heroVal">R$ 0,00</div><div id="heroWho"></div><button class="sec" style="width:auto;margin-top:10px" onclick="abrirAcerto()">⇄ Registrar acerto</button></div>
@@ -235,6 +249,11 @@ function escolherCor(btn){
  btn.style.border='3px solid #111';btn.parentNode.dataset.cor=btn.dataset.cor;
 }
 function abrirConfig(){
+ if(document.getElementById('notificacoesCard').style.display==='block'){
+  document.getElementById('notificacoesCard').style.display='none';
+  document.getElementById('app').style.display='block';
+  document.getElementById('bottomBar').style.display='block';
+ }
  var card=document.getElementById('configCard');card.style.display='block';
  document.getElementById('cfgNomeA').value=CFG.pessoa_a;
  document.getElementById('cfgNomeB').value=CFG.pessoa_b;
@@ -277,7 +296,7 @@ function responderPct(recalcular){
  executarSalvarConfig(window._novaConfig,recalcular);
 }
 function executarSalvarConfig(nova,recalcular){
- api('salvarConfig',{config:nova}).then(function(){
+ api('salvarConfig',{config:nova,recalcular:recalcular}).then(function(){
   if(recalcular)return api('recalcularDivisao',{pct:nova.divisao_a});
  }).then(function(){
   if(usuario===CFG.pessoa_a)usuario=nova.pessoa_a;
@@ -364,6 +383,239 @@ function daBase(r){
   valor:Number(r.valor),categoria:r.categoria,quem:m?m.nome:'',escopo:r.escopo,
   divisao:Number(r.divisao_pct),pagamento:r.forma_pagamento||'',dataCompra:r.data_compra||''};
 }
+
+var NOTIFICACOES=[];
+var abrirNotificacoesAoEntrar=/[?&]notificacoes=1(?:&|$)/.test(location.search);
+function escHtml(v){return String(v==null?'':v).replace(/[&<>"']/g,function(c){
+ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
+function garantirMembrosNotificacao(){
+ return sbFetch('/rest/v1/membros?select=*&order=ordem,criado_em').then(function(ms){
+  if(ms&&ms.length){MEMBROS=ms;CASAL=ms[0].casal_id;}
+  return MEMBROS;
+ });
+}
+function contextoDeMembros(ms,autorNome){
+ ms=ms||MEMBROS;
+ var autor=ms.filter(function(m){return sessao&&sessao.user&&m.user_id===sessao.user.id;})[0]||
+  ms.filter(function(m){return m.nome===usuario;})[0]||null;
+ var destinatario=autor?ms.filter(function(m){return m.id!==autor.id&&m.user_id;})[0]||null:null;
+ return {autor:autor,destinatario:destinatario,
+  autorNome:autorNome||(autor&&autor.nome)||usuario||'Seu par'};
+}
+function contextoNotificacao(autorNome){
+ return garantirMembrosNotificacao().then(function(ms){return contextoDeMembros(ms,autorNome);});
+}
+function criarNotificacao(tipo,titulo,corpo,dados,contexto){
+ var preparar=contexto?Promise.resolve(contexto):contextoNotificacao();
+ return preparar.then(function(ctx){
+  if(!ctx||!ctx.autor||!ctx.destinatario||!ctx.destinatario.user_id)return null;
+  var payload={casal_id:CASAL,destinatario_membro_id:ctx.destinatario.id,
+   autor_membro_id:ctx.autor.id,tipo:tipo,titulo:titulo,corpo:corpo,
+   dados:Object.assign({deep_link:'financasdocasal://notificacoes'},dados||{})};
+  // Sem return=representation: o autor não pode ler a notificação do destinatário (RLS).
+  return sbFetch('/rest/v1/notificacoes',{method:'POST',
+   headers:{'Prefer':'return=minimal'},body:JSON.stringify(payload)});
+ }).catch(function(e){
+  if(window.console&&console.warn)console.warn('Não foi possível criar a notificação.',e);
+  return null;
+ });
+}
+function dataTexto(v){
+ if(!v)return 'não informada';
+ var p=String(v).substring(0,10).split('-');
+ return p.length===3?p[2]+'/'+p[1]+'/'+p[0]:String(v);
+}
+function dataHoraTexto(v){
+ var d=new Date(v);
+ return isNaN(d.getTime())?'':d.toLocaleString('pt-BR',{dateStyle:'short',timeStyle:'short'});
+}
+function tipoLancTexto(tipo){
+ return tipo==='entrada'?'uma entrada':tipo==='acerto'?'um acerto':'uma saída';
+}
+function detalheLancamento(autor,l,verbo){
+ return autor+' '+verbo+' '+tipoLancTexto(l.tipo)+' de '+fmt(Number(l.valor)||0)+
+  ' na categoria '+(l.categoria||'sem categoria')+
+  ' com a descrição "'+(descExib(l)||'Lançamento')+'", escopo '+
+  (l.escopo==='casal'?'casal':'individual')+'.';
+}
+function dadosLancamento(l){
+ return {lancamento_id:l.id||null,tipo:l.tipo,valor:Number(l.valor)||0,
+  categoria:l.categoria||null,descricao:l.descricao||null,parcela:l.parcela||null,
+  data:l.data||null,data_compra:l.dataCompra||null,escopo:l.escopo,
+  forma_pagamento:l.pagamento||null,quem:l.quem||null,divisao_pct:Number(l.divisao)||0};
+}
+function textoCampoLancamento(campo,l){
+ if(campo==='tipo')return l.tipo==='entrada'?'Entrada':l.tipo==='acerto'?'Acerto':'Saída';
+ if(campo==='valor')return fmt(Number(l.valor)||0);
+ if(campo==='data'||campo==='dataCompra')return dataTexto(l[campo]);
+ if(campo==='escopo')return l.escopo==='casal'?'Casal':'Individual';
+ if(campo==='divisao')return (Number(l.divisao)||0)+'%';
+ return l[campo]?String(l[campo]):'não informado';
+}
+function mudancasLancamento(antes,depois){
+ var campos=[['tipo','Tipo'],['valor','Valor'],['categoria','Categoria'],
+  ['descricao','Descrição'],['parcela','Parcela'],['data','Data'],
+  ['dataCompra','Data da compra'],['escopo','Escopo'],
+  ['pagamento','Forma de pagamento'],['quem','Quem'],['divisao','Percentual do rateio']];
+ return campos.filter(function(par){
+  var campo=par[0];
+  if(campo==='valor'||campo==='divisao')
+   return Math.abs((Number(antes[campo])||0)-(Number(depois[campo])||0))>0.000001;
+  return String(antes[campo]||'')!==String(depois[campo]||'');
+ }).map(function(par){
+  return {campo:par[0],rotulo:par[1],
+   de:textoCampoLancamento(par[0],antes),para:textoCampoLancamento(par[0],depois)};
+ });
+}
+function linhasMudancas(mudancas){
+ return mudancas.map(function(m){return '• '+m.rotulo+': de '+m.de+' para '+m.para+'.';}).join('\n');
+}
+function notificarNovoLancamento(l){
+ return contextoNotificacao().then(function(ctx){
+  return criarNotificacao('novo_lancamento','Novo lançamento',
+   detalheLancamento(ctx.autorNome,l,'lançou'),dadosLancamento(l),ctx);
+ }).catch(function(){return null;});
+}
+function notificarNovosLancamentos(lista){
+ if(!lista||!lista.length)return Promise.resolve(null);
+ if(lista.length===1)return notificarNovoLancamento(lista[0]);
+ return contextoNotificacao().then(function(ctx){
+  var exibidos=lista.slice(0,30);
+  var corpo=ctx.autorNome+' lançou '+lista.length+' lançamentos:\n'+
+   exibidos.map(function(l){return '• '+detalheLancamento(ctx.autorNome,l,'lançou');}).join('\n')+
+   (lista.length>exibidos.length?'\n• E mais '+(lista.length-exibidos.length)+' lançamento(s).':'');
+  return criarNotificacao('novo_lancamento','Novo lançamento',corpo,
+   {quantidade:lista.length,lancamentos:exibidos.map(dadosLancamento)},ctx);
+ }).catch(function(){return null;});
+}
+function notificarAlteracaoLancamento(antes,depois){
+ var mudancas=mudancasLancamento(antes,depois);
+ if(!mudancas.length)return Promise.resolve(null);
+ return contextoNotificacao().then(function(ctx){
+  var corpo=detalheLancamento(ctx.autorNome,depois,'alterou')+'\n'+linhasMudancas(mudancas);
+  return criarNotificacao('alteracao_lancamento','Alteração de lançamento',corpo,
+   Object.assign(dadosLancamento(depois),{mudancas:mudancas}),ctx);
+ }).catch(function(){return null;});
+}
+function notificarAlteracoesLancamentos(pares){
+ var alterados=(pares||[]).map(function(par){
+  return {antes:par.antes,depois:par.depois,mudancas:mudancasLancamento(par.antes,par.depois)};
+ }).filter(function(x){return x.mudancas.length;});
+ if(!alterados.length)return Promise.resolve(null);
+ if(alterados.length===1)return notificarAlteracaoLancamento(alterados[0].antes,alterados[0].depois);
+ return contextoNotificacao().then(function(ctx){
+  var exibidos=alterados.slice(0,30);
+  var corpo=ctx.autorNome+' alterou '+alterados.length+' lançamentos:\n'+exibidos.map(function(x){
+   return '• '+detalheLancamento(ctx.autorNome,x.depois,'alterou')+'\n'+linhasMudancas(x.mudancas);
+  }).join('\n')+(alterados.length>exibidos.length?'\n• E mais '+(alterados.length-exibidos.length)+' lançamento(s) alterado(s).':'');
+  return criarNotificacao('alteracao_lancamento','Alteração de lançamento',corpo,
+   {quantidade:alterados.length,lancamentos:exibidos.map(function(x){
+     return Object.assign(dadosLancamento(x.depois),{mudancas:x.mudancas});})},ctx);
+ }).catch(function(){return null;});
+}
+function configDeMembros(ms,c){
+ var A=ms[0]||{},B=ms[1]||{};c=c||{};
+ return {pessoa_a:A.nome||'Você',pessoa_b:B.nome||'Parceiro(a)',
+  divisao_a:Number(A.divisao_pct||50),cor_a:A.cor||'#c4532e',cor_b:B.cor||'#2563eb',
+  vencimento_a:A.vencimento_dia||0,vencimento_b:B.vencimento_dia||0,
+  fechamento_a:A.fechamento_dia||0,fechamento_b:B.fechamento_dia||0,
+  orcamento_mensal:Number(c.orcamento_mensal||20000),email_a:A.email||'',email_b:B.email||''};
+}
+function textoCampoConfig(campo,config){
+ if(campo==='orcamento_mensal')return fmt(Number(config[campo])||0);
+ if(campo==='divisao_a')return (Number(config[campo])||0)+'% / '+(100-(Number(config[campo])||0))+'%';
+ return config[campo]?String(config[campo]):'não informado';
+}
+function mudancasConfig(antes,depois){
+ var campos=[['pessoa_a','Nome do participante 1'],['pessoa_b','Nome do participante 2'],
+  ['email_a','E-mail do participante 1'],['email_b','E-mail do participante 2'],
+  ['cor_a','Cor do participante 1'],['cor_b','Cor do participante 2'],
+  ['divisao_a','Percentual do rateio (participante 1 / participante 2)'],
+  ['fechamento_a','Dia do fechamento do cartão do participante 1'],
+  ['vencimento_a','Dia do vencimento do cartão do participante 1'],
+  ['fechamento_b','Dia do fechamento do cartão do participante 2'],
+  ['vencimento_b','Dia do vencimento do cartão do participante 2'],
+  ['orcamento_mensal','Orçamento mensal']];
+ return campos.filter(function(par){
+  var campo=par[0];
+  if(campo==='divisao_a'||campo==='orcamento_mensal')
+   return Math.abs((Number(antes[campo])||0)-(Number(depois[campo])||0))>0.000001;
+  return String(antes[campo]||'')!==String(depois[campo]||'');
+ }).map(function(par){
+  return {campo:par[0],rotulo:par[1],
+   de:textoCampoConfig(par[0],antes),para:textoCampoConfig(par[0],depois)};
+ });
+}
+function atualizarBadgeNotificacoes(){
+ var n=NOTIFICACOES.filter(function(x){return !x.lida;}).length;
+ var badge=document.getElementById('badgeNotificacoes');
+ if(badge){badge.textContent=n>99?'99+':String(n);badge.style.display=n?'block':'none';}
+ var btn=document.getElementById('btnMarcarTodas');
+ if(btn)btn.disabled=n===0;
+}
+function renderNotificacoes(){
+ var lista=document.getElementById('listaNotificacoes');
+ if(!lista)return;
+ lista.innerHTML=NOTIFICACOES.length?NOTIFICACOES.map(function(n){
+  return '<button type="button" class="notifItem'+(n.lida?'':' naoLida')+
+   '" onclick="marcarNotificacaoLida(\''+escHtml(n.id)+'\')">'+
+   '<span class="notifTitulo"><span>'+escHtml(n.titulo)+'</span>'+
+   (n.lida?'':'<span class="notifChip">Não lida</span>')+'</span>'+
+   '<span class="notifCorpo">'+escHtml(n.corpo)+'</span>'+
+   '<span class="notifData">'+escHtml(dataHoraTexto(n.criado_em))+'</span></button>';
+ }).join(''):'<p class="small">Nenhuma notificação por aqui.</p>';
+ atualizarBadgeNotificacoes();
+}
+function carregarNotificacoes(){
+ if(!sessao)return Promise.resolve([]);
+ return sbFetch('/rest/v1/notificacoes?select=*&order=criado_em.desc&limit=100')
+ .then(function(rs){NOTIFICACOES=rs||[];renderNotificacoes();return NOTIFICACOES;})
+ .catch(function(e){
+  var lista=document.getElementById('listaNotificacoes');
+  if(lista&&document.getElementById('notificacoesCard').style.display==='block')
+   lista.innerHTML='<p class="small">Não foi possível carregar as notificações. Feche e abra de novo para tentar outra vez.</p>';
+  if(window.console&&console.warn)console.warn('Erro ao carregar notificações.',e);
+  return [];
+ });
+}
+function abrirNotificacoes(){
+ abrirNotificacoesAoEntrar=false;
+ document.getElementById('configCard').style.display='none';
+ document.getElementById('app').style.display='none';
+ document.getElementById('bottomBar').style.display='none';
+ var card=document.getElementById('notificacoesCard');
+ card.style.display='block';card.scrollIntoView({behavior:'smooth'});
+ carregarNotificacoes();
+}
+function fecharNotificacoes(){
+ document.getElementById('notificacoesCard').style.display='none';
+ document.getElementById('app').style.display='block';
+ document.getElementById('bottomBar').style.display='block';
+ window.scrollTo({top:0,behavior:'smooth'});
+}
+function marcarNotificacaoLida(id){
+ var n=NOTIFICACOES.filter(function(x){return x.id===id;})[0];
+ if(!n||n.lida)return;
+ sbFetch('/rest/v1/notificacoes?id=eq.'+encodeURIComponent(id),
+  {method:'PATCH',headers:{'Prefer':'return=representation'},body:JSON.stringify({lida:true})})
+ .then(function(){n.lida=true;renderNotificacoes();})
+ .catch(function(){alert('Não foi possível marcar como lida. Tente de novo.');});
+}
+function marcarTodasNotificacoes(){
+ if(!NOTIFICACOES.some(function(n){return !n.lida;}))return;
+ sbFetch('/rest/v1/notificacoes?lida=eq.false',
+  {method:'PATCH',headers:{'Prefer':'return=minimal'},body:JSON.stringify({lida:true})})
+ .then(function(){
+  NOTIFICACOES.forEach(function(n){n.lida=true;});renderNotificacoes();
+ }).catch(function(){alert('Não foi possível marcar todas como lidas. Tente de novo.');});
+}
+setInterval(function(){
+ if(sessao&&document.visibilityState==='visible'&&
+    (document.getElementById('app').style.display==='block'||
+     document.getElementById('notificacoesCard').style.display==='block'))
+  carregarNotificacoes();
+},30000);
+
 function api(a,d){
  d=d||{};
  if(a==='getConfig'){
@@ -379,15 +631,44 @@ function api(a,d){
     orcamento_mensal:Number(c.orcamento_mensal||20000),email_a:A.email||'',email_b:B.email||''};});
  }
  if(a==='salvarConfig'){
-  var n=d.config,A=MEMBROS[0],B=MEMBROS[1];
-  var ops=[
-   sbFetch('/rest/v1/membros?id=eq.'+A.id,{method:'PATCH',body:JSON.stringify(
-    {nome:n.pessoa_a,email:n.email_a||null,cor:n.cor_a,divisao_pct:n.divisao_a,vencimento_dia:n.vencimento_a||null,fechamento_dia:n.fechamento_a||null})}),
-   sbFetch('/rest/v1/configuracoes?casal_id=eq.'+CASAL,{method:'PATCH',body:JSON.stringify(
-    {orcamento_mensal:n.orcamento_mensal})})];
-  if(B)ops.push(sbFetch('/rest/v1/membros?id=eq.'+B.id,{method:'PATCH',body:JSON.stringify(
-   {nome:n.pessoa_b,email:n.email_b||null,cor:n.cor_b,divisao_pct:100-n.divisao_a,vencimento_dia:n.vencimento_b||null,fechamento_dia:n.fechamento_b||null})}));
-  return Promise.all(ops).then(function(){return {ok:true};});
+  var n=d.config;
+  return Promise.all([
+   sbFetch('/rest/v1/membros?select=*&order=ordem,criado_em'),
+   sbFetch('/rest/v1/configuracoes?select=*')]).then(function(rs){
+   var membrosAntes=rs[0];MEMBROS=membrosAntes;
+   if(membrosAntes.length)CASAL=membrosAntes[0].casal_id;
+   var antiga=configDeMembros(membrosAntes,rs[1][0]||{});
+   var A=membrosAntes[0],B=membrosAntes[1];
+   var ops=[
+    sbFetch('/rest/v1/membros?id=eq.'+A.id,{method:'PATCH',body:JSON.stringify(
+     {nome:n.pessoa_a,email:n.email_a||null,cor:n.cor_a,divisao_pct:n.divisao_a,vencimento_dia:n.vencimento_a||null,fechamento_dia:n.fechamento_a||null})}),
+    sbFetch('/rest/v1/configuracoes?casal_id=eq.'+CASAL,{method:'PATCH',body:JSON.stringify(
+     {orcamento_mensal:n.orcamento_mensal})})];
+   if(B)ops.push(sbFetch('/rest/v1/membros?id=eq.'+B.id,{method:'PATCH',body:JSON.stringify(
+    {nome:n.pessoa_b,email:n.email_b||null,cor:n.cor_b,divisao_pct:100-n.divisao_a,vencimento_dia:n.vencimento_b||null,fechamento_dia:n.fechamento_b||null})}));
+   return Promise.all(ops).then(function(){
+    MEMBROS=membrosAntes.map(function(m,i){
+     var copia=Object.assign({},m);
+     if(i===0)Object.assign(copia,{nome:n.pessoa_a,email:n.email_a||null,cor:n.cor_a,
+      divisao_pct:n.divisao_a,vencimento_dia:n.vencimento_a||null,fechamento_dia:n.fechamento_a||null});
+     if(i===1)Object.assign(copia,{nome:n.pessoa_b,email:n.email_b||null,cor:n.cor_b,
+      divisao_pct:100-n.divisao_a,vencimento_dia:n.vencimento_b||null,fechamento_dia:n.fechamento_b||null});
+     return copia;
+    });
+    var mudancas=mudancasConfig(antiga,n);
+    if(!mudancas.length)return {ok:true};
+    var ctx=contextoDeMembros(membrosAntes);
+    if(ctx.autor&&A&&ctx.autor.id===A.id)ctx.autorNome=n.pessoa_a;
+    if(ctx.autor&&B&&ctx.autor.id===B.id)ctx.autorNome=n.pessoa_b;
+    var corpo=ctx.autorNome+' alterou as configurações:\n'+linhasMudancas(mudancas);
+    if(Math.abs((Number(antiga.divisao_a)||0)-(Number(n.divisao_a)||0))>0.000001&&
+       typeof d.recalcular!=='undefined')
+     corpo+='\n• Lançamentos antigos recalculados: '+(d.recalcular?'sim':'não')+'.';
+    return criarNotificacao('alteracao_configuracao','Alteração de configuração',corpo,
+     {mudancas:mudancas,recalcular:typeof d.recalcular==='undefined'?null:!!d.recalcular},ctx)
+     .then(function(){return {ok:true};});
+   });
+  });
  }
  if(a==='recalcularDivisao'){
   return sbFetch('/rest/v1/lancamentos?casal_id=eq.'+CASAL+'&escopo=eq.casal',
@@ -401,12 +682,26 @@ function api(a,d){
   return sbFetch(q).then(function(rs){return rs.map(daBase);});
  }
  if(a==='adicionar'){
-  return sbFetch('/rest/v1/lancamentos',{method:'POST',body:JSON.stringify(paraBanco(d.lancamento))})
-   .then(function(){return {ok:true};});
+  return sbFetch('/rest/v1/lancamentos',{method:'POST',headers:{'Prefer':'return=representation'},
+   body:JSON.stringify(paraBanco(d.lancamento))})
+   .then(function(rs){
+    var criado=rs&&rs[0]?daBase(rs[0]):d.lancamento;
+    return notificarNovoLancamento(criado).then(function(){return {ok:true,lancamento:criado};});
+   });
  }
  if(a==='editar'){
-  return sbFetch('/rest/v1/lancamentos?id=eq.'+d.id,{method:'PATCH',body:JSON.stringify(paraBanco(d.lancamento))})
-   .then(function(){return {ok:true};});
+  return sbFetch('/rest/v1/lancamentos?id=eq.'+encodeURIComponent(d.id)+'&select=*')
+   .then(function(rs){
+    var antes=rs&&rs[0]?daBase(rs[0]):null;
+    return sbFetch('/rest/v1/lancamentos?id=eq.'+encodeURIComponent(d.id),
+     {method:'PATCH',headers:{'Prefer':'return=representation'},
+      body:JSON.stringify(paraBanco(d.lancamento))})
+     .then(function(novos){
+      var depois=novos&&novos[0]?daBase(novos[0]):Object.assign({},d.lancamento,{id:d.id});
+      var aviso=antes?notificarAlteracaoLancamento(antes,depois):Promise.resolve(null);
+      return aviso.then(function(){return {ok:true,lancamento:depois};});
+     });
+   });
  }
  if(a==='excluir'){
   return sbFetch('/rest/v1/lancamentos?id=eq.'+d.id,{method:'DELETE'}).then(function(){return {ok:true};});
@@ -421,8 +716,19 @@ function api(a,d){
   if(c.escopo)campos.escopo=c.escopo;
   if(c.pagamento)campos.forma_pagamento=c.pagamento;
   if(c.quem){var m=membroPorNome(c.quem);if(m)campos.membro_id=m.id;}
-  return sbFetch('/rest/v1/lancamentos?id=in.('+d.ids.join(',')+')',
-   {method:'PATCH',body:JSON.stringify(campos)}).then(function(){return {ok:true};});
+  return sbFetch('/rest/v1/lancamentos?id=in.('+d.ids.join(',')+')&select=*')
+   .then(function(antigosRs){
+    var antigos={};
+    (antigosRs||[]).forEach(function(r){antigos[r.id]=daBase(r);});
+    return sbFetch('/rest/v1/lancamentos?id=in.('+d.ids.join(',')+')',
+     {method:'PATCH',headers:{'Prefer':'return=representation'},body:JSON.stringify(campos)})
+     .then(function(novosRs){
+      var pares=(novosRs||[]).filter(function(r){return antigos[r.id];})
+       .map(function(r){return {antes:antigos[r.id],depois:daBase(r)};});
+      return notificarAlteracoesLancamentos(pares)
+       .then(function(){return {ok:true,quantidade:d.ids.length};});
+     });
+   });
  }
  if(a==='importar'){
   return sbFetch('/rest/v1/lancamentos?select=data,descricao,parcela,valor,membro_id').then(function(ex){
@@ -434,8 +740,13 @@ function api(a,d){
     var k=l.data+'|'+l.descricao+'|'+(l.parcela||'')+'|'+Number(l.valor).toFixed(2)+'|'+l.quem;
     if(chaves[k])ignorados++;else{chaves[k]=true;novos.push(paraBanco(l));}});
    if(!novos.length)return {ok:true,quantidade:0,ignorados:ignorados};
-   return sbFetch('/rest/v1/lancamentos',{method:'POST',body:JSON.stringify(novos)})
-    .then(function(){return {ok:true,quantidade:novos.length,ignorados:ignorados};});
+   return sbFetch('/rest/v1/lancamentos',{method:'POST',headers:{'Prefer':'return=representation'},
+    body:JSON.stringify(novos)})
+    .then(function(rs){
+     var criados=(rs||[]).map(daBase);
+     return notificarNovosLancamentos(criados)
+      .then(function(){return {ok:true,quantidade:novos.length,ignorados:ignorados};});
+    });
   });
  }
  if(a==='exportarXlsx'){
@@ -467,9 +778,19 @@ function gerarConvite(){
  if(!MEMBROS[0]||!MEMBROS[0].email){alert('Salve seu e-mail (participante 1) nas configurações antes de gerar o link de convite.');return;}
  var codigo=String(Math.floor(100000+Math.random()*900000));
  var B=MEMBROS[1];if(!B){alert('Participante 2 não encontrado.');return;}
+ var nomeAntes=B.nome||'',emailAntes=B.email||'';
  sbFetch('/rest/v1/membros?id=eq.'+B.id,{method:'PATCH',
   body:JSON.stringify({nome:nome,email:email,codigo_convite:codigo})})
  .then(function(){
+  var mudancas=[];
+  if(nomeAntes!==nome)mudancas.push({campo:'pessoa_b',rotulo:'Nome do participante 2',de:nomeAntes||'não informado',para:nome});
+  if(emailAntes!==email)mudancas.push({campo:'email_b',rotulo:'E-mail do participante 2',de:emailAntes||'não informado',para:email});
+  if(mudancas.length)return contextoNotificacao().then(function(ctx){
+   return criarNotificacao('alteracao_configuracao','Alteração de configuração',
+    ctx.autorNome+' alterou as configurações:\n'+linhasMudancas(mudancas),
+    {mudancas:mudancas,convite_gerado:true},ctx);
+  });
+ }).then(function(){
   var link=location.origin+location.pathname+'?convite='+codigo+
    '&email='+encodeURIComponent(email)+'&nome='+encodeURIComponent(nome);
   document.getElementById('conviteGerado').innerHTML=
@@ -695,6 +1016,13 @@ function detectarLoginGoogle(){
 (function(){
  if(!ehNativo()||!window.Capacitor.Plugins||!window.Capacitor.Plugins.App)return;
  function tratar(url){
+  if(url&&url.indexOf('financasdocasal://notificacoes')===0){
+   abrirNotificacoesAoEntrar=true;
+   if(document.getElementById('app').style.display==='block'||
+      document.getElementById('notificacoesCard').style.display==='block')
+    abrirNotificacoes();
+   return;
+  }
   if(!url||url.indexOf('financasdocasal://auth')!==0)return;
   var resto=url.substring(url.indexOf('#')>=0?url.indexOf('#')+1:url.indexOf('?')+1);
   var p=new URLSearchParams(resto);
@@ -780,7 +1108,9 @@ function salvarSenhaNova(){
 }
 function sair(){localStorage.removeItem('usuario');localStorage.removeItem('sb_sessao');location.reload();}
 function mostrar(){document.getElementById('login').style.display='none';document.getElementById('app').style.display='block';
-document.getElementById('bottomBar').style.display='block';document.getElementById('mes').value=new Date().toISOString().substring(0,7);carregarConfig();carregar();}
+document.getElementById('bottomBar').style.display='block';document.getElementById('btnNotificacoes').style.display='block';
+document.getElementById('mes').value=new Date().toISOString().substring(0,7);carregarConfig();carregar();
+carregarNotificacoes();if(abrirNotificacoesAoEntrar)abrirNotificacoes();}
 function carregar(){api('listar',{mes:document.getElementById('mes').value}).then(render);}
 function toggleForm(){cancelarEdicao();document.getElementById('quem').value=usuario;document.getElementById('data').value=new Date().toISOString().substring(0,10);var f=document.getElementById('formCard');f.style.display=f.style.display==='block'?'none':'block';if(f.style.display==='block')f.scrollIntoView({behavior:'smooth'});}
 var CATS_BASE=['Mercado','Casa','Contas','Transporte','Saúde','Lazer','Samuel','Salário','Outros'];
