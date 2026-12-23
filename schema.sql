@@ -190,3 +190,26 @@ drop trigger if exists trg_push_notificacao on public.notificacoes;
 create trigger trg_push_notificacao
   after insert on public.notificacoes
   for each row execute function public.disparar_push_notificacao();
+
+-- Registro de token push: security definer para o token do aparelho passar
+-- para o membro logado mesmo se já estava ligado a outra conta no mesmo
+-- aparelho (o upsert direto esbarrava na policy de dispositivos_push).
+create or replace function public.registrar_dispositivo_push(p_token text)
+returns void language plpgsql security definer set search_path = public as $$
+declare v_membro uuid := public.meu_membro();
+begin
+  if v_membro is null then
+    raise exception 'sem membro para o usuário logado';
+  end if;
+  if p_token is null or length(trim(p_token)) = 0 then
+    raise exception 'token vazio';
+  end if;
+  insert into public.dispositivos_push (membro_id, token, plataforma, atualizado_em)
+  values (v_membro, p_token, 'android', now())
+  on conflict (token) do update
+    set membro_id = excluded.membro_id,
+        plataforma = excluded.plataforma,
+        atualizado_em = now();
+end $$;
+revoke all on function public.registrar_dispositivo_push(text) from public, anon;
+grant execute on function public.registrar_dispositivo_push(text) to authenticated;

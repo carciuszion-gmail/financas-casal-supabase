@@ -30,6 +30,7 @@ h1{font-family:'Bricolage Grotesque',sans-serif;font-size:26px;margin:6px 0 2px}
 input,select,button{font-size:16px;padding:12px;border-radius:14px;border:1px solid #cfdccf;margin:4px 0;width:100%}
 button{background:var(--green);color:#fff;border:0;font-weight:600;cursor:pointer}
 button.sec{background:#e3eee5;color:var(--green)}
+button.sairConta{background:#fee2e2;color:#991b1b}
 .row{display:flex;gap:8px}.row>*{flex:1}
 .item{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:11px 0;border-bottom:1px solid var(--line)}
 .small{color:var(--muted);font-size:13px}
@@ -81,7 +82,7 @@ button.sec{background:#e3eee5;color:var(--green)}
 <h1>Finanças do Casal</h1>
 <button class="iconbtn notifBtn" id="btnNotificacoes" aria-label="Notificações" onclick="abrirNotificacoes()" style="color:var(--ink);margin-left:auto;display:none">
 <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg><span class="notifBadge" id="badgeNotificacoes" style="display:none"></span></button><button class="iconbtn" aria-label="Configurações" onclick="abrirConfig()" style="color:var(--ink)">
-<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button><button class="iconbtn" aria-label="Sair" onclick="sair()" style="color:var(--ink)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="m16 17 5-5-5-5"/><path d="M21 12H9"/></svg></button></div>
+<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button></div>
 <div class="sub" id="subtitulo">prosperando juntos</div>
 <div class="card" id="login"><b id="loginTitulo">Entrar</b>
 <input id="nome" placeholder="Seu nome" autocomplete="name" style="display:none" onkeydown="if(event.key==='Enter')acaoPrincipal()">
@@ -136,7 +137,7 @@ button.sec{background:#e3eee5;color:var(--green)}
 <div class="row"><button class="sec" onclick="document.getElementById('impXlsx').click()">Importar planilha (.xlsx)</button>
 <input id="impXlsx" type="file" accept=".xlsx" style="display:none" onchange="importarXlsx(this)"></div>
 <div class="row"><button class="sec" onclick="exportarXlsx()">Exportar planilha (.xlsx)</button>
-<a href="https://supabase.com/dashboard" target="_blank" rel="noopener" style="flex:1;text-align:center;align-self:center">Abrir o Supabase</a></div></div>
+<button class="sairConta" onclick="sair()">Sair da conta</button></div></div>
 <div class="card" id="notificacoesCard" style="display:none">
 <div style="display:flex;justify-content:space-between;align-items:center;gap:10px"><b>Notificações</b>
 <button class="sec" style="width:auto" onclick="fecharNotificacoes()">Voltar</button></div>
@@ -614,39 +615,44 @@ function fecharNotificacoes(){
 // Push FCM (Android): pede permissão, registra o token do aparelho para o meu
 // membro e abre a tela de notificações ao tocar na notificação.
 var pushConfigurado=false;
+var tokenPushPendente=null;
+function salvarTokenPush(token){
+ if(!token||!sessao)return Promise.resolve();
+ tokenPushPendente=token;
+ // RPC security definer: atribui o token ao meu membro mesmo se o aparelho
+ // já tinha token de outra conta (upsert direto esbarrava no RLS).
+ return garantirMembrosNotificacao().then(function(){
+  return sbFetch('/rest/v1/rpc/registrar_dispositivo_push',{method:'POST',
+   body:JSON.stringify({p_token:token})});
+ }).then(function(){if(tokenPushPendente===token)tokenPushPendente=null;})
+ .catch(function(e){if(window.console&&console.warn)console.warn('Push: erro ao salvar token.',e);});
+}
 function registrarPush(){
  if(!ehNativo()||!window.Capacitor.Plugins||!window.Capacitor.Plugins.PushNotifications)return;
  var Push=window.Capacitor.Plugins.PushNotifications;
  if(!pushConfigurado){
   pushConfigurado=true;
-  Push.addListener('registration',function(t){
-   var eu=MEMBROS.filter(function(m){return sessao&&sessao.user&&m.user_id===sessao.user.id;})[0];
-   if(!eu||!t||!t.value)return;
-   sbFetch('/rest/v1/dispositivos_push?on_conflict=token',{method:'POST',
-    headers:{'Prefer':'resolution=merge-duplicates,return=minimal'},
-    body:JSON.stringify({membro_id:eu.id,token:t.value,plataforma:'android',
-     atualizado_em:new Date().toISOString()})})
-   .catch(function(e){if(window.console&&console.warn)console.warn('Push: erro ao salvar token.',e);});
-  });
+  Push.addListener('registration',function(t){salvarTokenPush(t&&t.value);});
   Push.addListener('registrationError',function(e){
    if(window.console&&console.warn)console.warn('Push: erro de registro.',e);});
   Push.addListener('pushNotificationReceived',function(){
-   carregarNotificacoes();});
+   carregarNotificacoes();atualizarAutomatico();});
   Push.addListener('pushNotificationActionPerformed',function(){
    abrirNotificacoesAoEntrar=true;
    if(document.getElementById('app').style.display==='block'||
       document.getElementById('notificacoesCard').style.display==='block')
     abrirNotificacoes();});
-  if(Push.createChannel)Push.createChannel({id:'geral',name:'Notificações do casal',
-   description:'Lançamentos e alterações do seu par',importance:5,visibility:1})
-   .catch(function(){});
  }
- Push.checkPermissions().then(function(p){
+ var canal=Push.createChannel?Push.createChannel({id:'geral',name:'Notificações do casal',
+   description:'Lançamentos e alterações do seu par',importance:5,visibility:1,
+   vibration:true}).catch(function(){}):Promise.resolve();
+ canal.then(function(){return Push.checkPermissions();}).then(function(p){
   if(p.receive==='granted')return Push.register();
   if(p.receive==='prompt'||p.receive==='prompt-with-rationale')
    return Push.requestPermissions().then(function(r){
     if(r.receive==='granted')return Push.register();});
  }).catch(function(e){if(window.console&&console.warn)console.warn('Push: permissão.',e);});
+ if(tokenPushPendente)salvarTokenPush(tokenPushPendente);
 }
 function marcarNotificacaoLida(id){
  var n=NOTIFICACOES.filter(function(x){return x.id===id;})[0];
@@ -664,12 +670,32 @@ function marcarTodasNotificacoes(){
   NOTIFICACOES.forEach(function(n){n.lida=true;});renderNotificacoes();
  }).catch(function(){alert('Não foi possível marcar todas como lidas. Tente de novo.');});
 }
-setInterval(function(){
- if(sessao&&document.visibilityState==='visible'&&
-    (document.getElementById('app').style.display==='block'||
-     document.getElementById('notificacoesCard').style.display==='block'))
-  carregarNotificacoes();
-},30000);
+var atualizandoAutomatico=false;
+function cardAberto(id){var el=document.getElementById(id);return el&&el.style.display==='block';}
+function atualizarAutomatico(){
+ if(!sessao||document.visibilityState!=='visible'||atualizandoAutomatico)return;
+ if(!cardAberto('app')&&!cardAberto('notificacoesCard'))return;
+ carregarNotificacoes();
+ // Não recarrega por cima de edição/seleção/busca em andamento.
+ var ae=document.activeElement;
+ var digitando=ae&&/^(INPUT|SELECT|TEXTAREA)$/.test(ae.tagName)&&ae.id!=='mes';
+ if(editandoId||digitando||selecionados().length||
+    cardAberto('formCard')||cardAberto('configCard')||cardAberto('importCard')||
+    cardAberto('acertoCard')||cardAberto('copiarCard')||cardAberto('alterarCard'))
+  return;
+ atualizandoAutomatico=true;
+ // Mês e filtros ficam no DOM e o render os relê: estado da tela preservado.
+ api('getConfig').then(function(c){CFG=c;aplicarConfig();})
+ .catch(function(){})
+ .then(function(){return api('listar',{mes:document.getElementById('mes').value});})
+ .then(function(ls){render(ls);})
+ .catch(function(){})
+ .then(function(){atualizandoAutomatico=false;});
+}
+setInterval(atualizarAutomatico,15000);
+document.addEventListener('visibilitychange',function(){
+ if(document.visibilityState==='visible'){atualizarAutomatico();registrarPush();}});
+window.addEventListener('focus',atualizarAutomatico);
 
 function api(a,d){
  d=d||{};
