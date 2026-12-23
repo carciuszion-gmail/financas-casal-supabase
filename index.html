@@ -513,6 +513,24 @@ function notificarAlteracoesLancamentos(pares){
      return Object.assign(dadosLancamento(x.depois),{mudancas:x.mudancas});})},ctx);
  }).catch(function(){return null;});
 }
+function notificarExclusaoLancamento(l){
+ return contextoNotificacao().then(function(ctx){
+  return criarNotificacao('exclusao_lancamento','Exclusão de lançamento',
+   detalheLancamento(ctx.autorNome,l,'apagou'),dadosLancamento(l),ctx);
+ }).catch(function(){return null;});
+}
+function notificarExclusoesLancamentos(lista){
+ if(!lista||!lista.length)return Promise.resolve(null);
+ if(lista.length===1)return notificarExclusaoLancamento(lista[0]);
+ return contextoNotificacao().then(function(ctx){
+  var exibidos=lista.slice(0,30);
+  var corpo=ctx.autorNome+' apagou '+lista.length+' lançamentos:\n'+
+   exibidos.map(function(l){return '• '+detalheLancamento(ctx.autorNome,l,'apagou');}).join('\n')+
+   (lista.length>exibidos.length?'\n• E mais '+(lista.length-exibidos.length)+' lançamento(s).':'');
+  return criarNotificacao('exclusao_lancamento','Exclusão de lançamento',corpo,
+   {quantidade:lista.length,lancamentos:exibidos.map(dadosLancamento)},ctx);
+ }).catch(function(){return null;});
+}
 function configDeMembros(ms,c){
  var A=ms[0]||{},B=ms[1]||{};c=c||{};
  return {pessoa_a:A.nome||'Você',pessoa_b:B.nome||'Parceiro(a)',
@@ -592,6 +610,43 @@ function fecharNotificacoes(){
  document.getElementById('app').style.display='block';
  document.getElementById('bottomBar').style.display='block';
  window.scrollTo({top:0,behavior:'smooth'});
+}
+// Push FCM (Android): pede permissão, registra o token do aparelho para o meu
+// membro e abre a tela de notificações ao tocar na notificação.
+var pushConfigurado=false;
+function registrarPush(){
+ if(!ehNativo()||!window.Capacitor.Plugins||!window.Capacitor.Plugins.PushNotifications)return;
+ var Push=window.Capacitor.Plugins.PushNotifications;
+ if(!pushConfigurado){
+  pushConfigurado=true;
+  Push.addListener('registration',function(t){
+   var eu=MEMBROS.filter(function(m){return sessao&&sessao.user&&m.user_id===sessao.user.id;})[0];
+   if(!eu||!t||!t.value)return;
+   sbFetch('/rest/v1/dispositivos_push?on_conflict=token',{method:'POST',
+    headers:{'Prefer':'resolution=merge-duplicates,return=minimal'},
+    body:JSON.stringify({membro_id:eu.id,token:t.value,plataforma:'android',
+     atualizado_em:new Date().toISOString()})})
+   .catch(function(e){if(window.console&&console.warn)console.warn('Push: erro ao salvar token.',e);});
+  });
+  Push.addListener('registrationError',function(e){
+   if(window.console&&console.warn)console.warn('Push: erro de registro.',e);});
+  Push.addListener('pushNotificationReceived',function(){
+   carregarNotificacoes();});
+  Push.addListener('pushNotificationActionPerformed',function(){
+   abrirNotificacoesAoEntrar=true;
+   if(document.getElementById('app').style.display==='block'||
+      document.getElementById('notificacoesCard').style.display==='block')
+    abrirNotificacoes();});
+  if(Push.createChannel)Push.createChannel({id:'geral',name:'Notificações do casal',
+   description:'Lançamentos e alterações do seu par',importance:5,visibility:1})
+   .catch(function(){});
+ }
+ Push.checkPermissions().then(function(p){
+  if(p.receive==='granted')return Push.register();
+  if(p.receive==='prompt'||p.receive==='prompt-with-rationale')
+   return Push.requestPermissions().then(function(r){
+    if(r.receive==='granted')return Push.register();});
+ }).catch(function(e){if(window.console&&console.warn)console.warn('Push: permissão.',e);});
 }
 function marcarNotificacaoLida(id){
  var n=NOTIFICACOES.filter(function(x){return x.id===id;})[0];
@@ -704,7 +759,26 @@ function api(a,d){
    });
  }
  if(a==='excluir'){
-  return sbFetch('/rest/v1/lancamentos?id=eq.'+d.id,{method:'DELETE'}).then(function(){return {ok:true};});
+  return sbFetch('/rest/v1/lancamentos?id=eq.'+encodeURIComponent(d.id)+'&select=*')
+   .then(function(rs){
+    var apagado=rs&&rs[0]?daBase(rs[0]):null;
+    return sbFetch('/rest/v1/lancamentos?id=eq.'+encodeURIComponent(d.id),{method:'DELETE'})
+     .then(function(){
+      var aviso=apagado?notificarExclusaoLancamento(apagado):Promise.resolve(null);
+      return aviso.then(function(){return {ok:true};});
+     });
+   });
+ }
+ if(a==='excluirVarios'){
+  return sbFetch('/rest/v1/lancamentos?id=in.('+d.ids.join(',')+')&select=*')
+   .then(function(rs){
+    var apagados=(rs||[]).map(daBase);
+    return sbFetch('/rest/v1/lancamentos?id=in.('+d.ids.join(',')+')',{method:'DELETE'})
+     .then(function(){
+      return notificarExclusoesLancamentos(apagados)
+       .then(function(){return {ok:true,quantidade:d.ids.length};});
+     });
+   });
  }
  if(a==='editarVarios'){
   var campos={},c=d.campos;
@@ -1110,7 +1184,7 @@ function sair(){localStorage.removeItem('usuario');localStorage.removeItem('sb_s
 function mostrar(){document.getElementById('login').style.display='none';document.getElementById('app').style.display='block';
 document.getElementById('bottomBar').style.display='block';document.getElementById('btnNotificacoes').style.display='block';
 document.getElementById('mes').value=new Date().toISOString().substring(0,7);carregarConfig();carregar();
-carregarNotificacoes();if(abrirNotificacoesAoEntrar)abrirNotificacoes();}
+carregarNotificacoes();registrarPush();if(abrirNotificacoesAoEntrar)abrirNotificacoes();}
 function carregar(){api('listar',{mes:document.getElementById('mes').value}).then(render);}
 function toggleForm(){cancelarEdicao();document.getElementById('quem').value=usuario;document.getElementById('data').value=new Date().toISOString().substring(0,10);var f=document.getElementById('formCard');f.style.display=f.style.display==='block'?'none':'block';if(f.style.display==='block')f.scrollIntoView({behavior:'smooth'});}
 var CATS_BASE=['Mercado','Casa','Contas','Transporte','Saúde','Lazer','Samuel','Salário','Outros'];
@@ -1276,7 +1350,7 @@ function selecionados(){return [].map.call(document.querySelectorAll('.sel:check
 function excluirSelecionados(){
  var ids=selecionados();if(!ids.length)return;
  if(!confirm('Excluir '+ids.length+' lançamento(s) selecionado(s)?'))return;
- ids.reduce(function(p,id){return p.then(function(){return api('excluir',{id:id});});},Promise.resolve())
+ api('excluirVarios',{ids:ids})
  .then(carregar).catch(function(){alert('Erro ao excluir. Tente de novo.');carregar();});
 }
 function abrirCopiar(){
@@ -1551,7 +1625,12 @@ function exportarXlsx(){
 }
 function limparLancamentos(){
  if(!confirm('Apagar TODOS os lançamentos do casal?\nIsso não apaga a conta nem as configurações.'))return;
- sbFetch('/rest/v1/lancamentos?casal_id=eq.'+CASAL,{method:'DELETE'})
+ sbFetch('/rest/v1/lancamentos?casal_id=eq.'+CASAL+'&select=*')
+ .then(function(rs){
+  var apagados=(rs||[]).map(daBase);
+  return sbFetch('/rest/v1/lancamentos?casal_id=eq.'+CASAL,{method:'DELETE'})
+   .then(function(){return notificarExclusoesLancamentos(apagados);});
+ })
  .then(function(){alert('Lançamentos apagados.');document.getElementById('configCard').style.display='none';carregar();})
  .catch(function(e){alert('Erro ao apagar: '+e.message);});
 }

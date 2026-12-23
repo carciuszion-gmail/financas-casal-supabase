@@ -88,13 +88,18 @@ create table if not exists public.notificacoes (
   casal_id uuid not null references public.casais(id) on delete cascade,
   destinatario_membro_id uuid not null references public.membros(id) on delete cascade,
   autor_membro_id uuid references public.membros(id) on delete set null,
-  tipo text not null check (tipo in ('novo_lancamento','alteracao_lancamento','alteracao_configuracao')),
+  tipo text not null check (tipo in ('novo_lancamento','alteracao_lancamento','exclusao_lancamento','alteracao_configuracao')),
   titulo text not null,
   corpo text not null,
   dados jsonb not null default '{}'::jsonb,
   lida boolean not null default false,
   criado_em timestamptz not null default now()
 );
+
+-- Mantém a constraint de tipo atualizada em bases já criadas
+alter table public.notificacoes drop constraint if exists notificacoes_tipo_check;
+alter table public.notificacoes add constraint notificacoes_tipo_check
+  check (tipo in ('novo_lancamento','alteracao_lancamento','exclusao_lancamento','alteracao_configuracao'));
 
 create index if not exists notificacoes_destinatario_criado
   on public.notificacoes (destinatario_membro_id, criado_em desc);
@@ -143,3 +148,45 @@ begin
     alter publication supabase_realtime add table public.notificacoes;
   end if;
 end $$;
+
+-- Push FCM: dispositivos, trava anti-reenvio e trigger pg_net -> edge function
+create extension if not exists pg_net;
+
+create table if not exists public.dispositivos_push (
+  id uuid primary key default gen_random_uuid(),
+  membro_id uuid not null references public.membros(id) on delete cascade,
+  token text not null unique,
+  plataforma text not null default 'android',
+  atualizado_em timestamptz not null default now()
+);
+create index if not exists dispositivos_push_membro on public.dispositivos_push (membro_id);
+alter table public.dispositivos_push enable row level security;
+revoke all on public.dispositivos_push from anon, authenticated;
+grant select, insert, update, delete on public.dispositivos_push to authenticated;
+drop policy if exists "meus dispositivos push" on public.dispositivos_push;
+create policy "meus dispositivos push" on public.dispositivos_push
+  for all using (membro_id = public.meu_membro())
+  with check (membro_id = public.meu_membro());
+
+alter table public.notificacoes add column if not exists push_enviado_em timestamptz;
+
+create or replace function public.disparar_push_notificacao()
+returns trigger language plpgsql security definer set search_path = public as $$
+begin
+  perform net.http_post(
+    url := 'https://jkvgtyligybzzfkptfoo.supabase.co/functions/v1/notificar-push-financas',
+    headers := jsonb_build_object(
+      'Content-Type','application/json',
+      'apikey','eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imprdmd0eWxpZ3lienpma3B0Zm9vIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTczNTA2MjUsImV4cCI6MjExMjkyNjYyNX0.DC_gwPCzb0b2plaKHLoVryWGhAU8WLndkBw_zxsnoOM',
+      'Authorization','Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imprdmd0eWxpZ3lienpma3B0Zm9vIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTczNTA2MjUsImV4cCI6MjExMjkyNjYyNX0.DC_gwPCzb0b2plaKHLoVryWGhAU8WLndkBw_zxsnoOM'),
+    body := jsonb_build_object('notificacao_id', new.id),
+    timeout_milliseconds := 10000);
+  return new;
+exception when others then
+  return new;
+end $$;
+
+drop trigger if exists trg_push_notificacao on public.notificacoes;
+create trigger trg_push_notificacao
+  after insert on public.notificacoes
+  for each row execute function public.disparar_push_notificacao();
