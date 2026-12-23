@@ -9,16 +9,16 @@
 <style>
 :root{--green:#14532d;--green2:#1b6b3a;--bg:#edf2ee;--card:#fff;--ink:#17251b;--muted:#68766c;--a:#c4532e;--b:#177e70;--line:#e2eae3}
 *{box-sizing:border-box}body{font-family:Inter,system-ui,sans-serif;margin:0;background:var(--bg);color:var(--ink)}
-.wrap{max-width:640px;margin:0 auto;padding:18px 16px 110px}
+.wrap{max-width:640px;margin:0 auto;padding:18px 10px 110px}
 h1{font-family:'Bricolage Grotesque',sans-serif;font-size:26px;margin:6px 0 2px}
 .sub{color:var(--muted);font-size:14px;margin-bottom:14px}
 .card{background:var(--card);border-radius:22px;padding:18px;margin:12px 0;box-shadow:0 2px 10px rgba(20,60,35,.07)}
 .hero{background:linear-gradient(140deg,var(--green),var(--green2));color:#fff;border-radius:26px;padding:24px;margin:12px 0;box-shadow:0 8px 24px rgba(20,83,45,.35)}
 .hero .lbl{opacity:.85;font-size:13px;letter-spacing:.04em;text-transform:uppercase}
 .hero .big{font-family:'Bricolage Grotesque',sans-serif;font-size:40px;font-weight:800;margin:6px 0}
-.grid3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px}
-.mini{background:var(--card);border-radius:18px;padding:14px 10px;min-width:0;overflow:hidden;box-shadow:0 2px 10px rgba(20,60,35,.07)}
-.mini .lbl{color:var(--muted);font-size:12px}.mini .val{font-family:'Bricolage Grotesque';font-weight:800;font-size:clamp(13px,4vw,17px);margin-top:4px;white-space:nowrap}
+.grid3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px}
+.mini{background:var(--card);border-radius:18px;padding:16px 8px;min-width:0;overflow:hidden;box-shadow:0 2px 10px rgba(20,60,35,.07)}
+.mini .lbl{color:var(--muted);font-size:12px}.mini .val{font-family:'Bricolage Grotesque';font-weight:800;font-size:clamp(14px,4.3vw,18px);margin-top:4px;white-space:nowrap}
 .pos{color:#15803d}.neg{color:#b91c1c}
 .progress{height:10px;background:#dce8de;border-radius:6px;overflow:hidden;margin-top:8px}
 .progress>div{height:100%;background:var(--green2);border-radius:6px}
@@ -26,7 +26,7 @@ h1{font-family:'Bricolage Grotesque',sans-serif;font-size:26px;margin:6px 0 2px}
 .person{border-radius:18px;padding:16px;color:#fff;min-width:0;overflow:hidden}
 .person.a{background:var(--a)}.person.b{background:var(--b)}
 .person .name{font-family:'Bricolage Grotesque';font-weight:800;font-size:18px}
-.person .amt{font-size:clamp(17px,5.2vw,22px);white-space:nowrap;font-weight:800;margin-top:6px}.person .small{opacity:.9;font-size:12px;color:#fff}
+.person .amt{font-size:clamp(17px,5.2vw,22px);white-space:nowrap;font-weight:800;margin-top:6px}.person .small{opacity:.9;font-size:12px;color:#fff}.person .indVal{display:block;font-size:clamp(15px,4.6vw,19px);font-weight:800;white-space:nowrap;margin-top:2px}
 input,select,button{font-size:16px;padding:12px;border-radius:14px;border:1px solid #cfdccf;margin:4px 0;width:100%}
 button{background:var(--green);color:#fff;border:0;font-weight:600;cursor:pointer}
 button.sec{background:#e3eee5;color:var(--green)}
@@ -46,6 +46,10 @@ button.sec{background:#e3eee5;color:var(--green)}
 .olho svg{width:20px;height:20px;display:block}
 #senhaErro{color:#b91c1c}
 .trocarModo{text-align:center;margin-top:10px}
+.divisor{display:flex;align-items:center;gap:10px;color:var(--muted);font-size:13px;margin:14px 0 4px}
+.divisor:before,.divisor:after{content:'';flex:1;height:1px;background:var(--line)}
+#btnGoogle{background:#fff;color:#1f1f1f;border:1px solid #dadce0;display:flex;align-items:center;justify-content:center;gap:10px}
+#btnGoogle svg{width:20px;height:20px;flex:0 0 auto}
 .trocarModo button{background:none;border:0;width:auto;padding:4px;margin:0;color:var(--green);font-size:14px;font-weight:600;text-decoration:underline;cursor:pointer}
 .iconbtn{background:none;border:0;width:auto;padding:6px;margin:0;color:var(--muted);vertical-align:middle}
 .iconbtn svg{width:18px;height:18px;display:block}
@@ -80,6 +84,8 @@ button.sec{background:#e3eee5;color:var(--green)}
 <div class="small" id="senhaErro" style="display:none"></div>
 <input id="convite" type="hidden">
 <button id="btnPrincipal" onclick="acaoPrincipal()">Entrar</button>
+<div id="googleWrap"><div class="divisor">ou</div>
+<button type="button" id="btnGoogle" onclick="entrarComGoogle()"><svg viewBox="0 0 48 48"><path fill="#FFC107" d="M43.6 20.1H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 8 3l5.7-5.7C34.3 6.1 29.3 4 24 4 13 4 4 13 4 24s9 20 20 20 20-9 20-20c0-1.3-.1-2.6-.4-3.9z"/><path fill="#FF3D00" d="m6.3 14.7 6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 8 3l5.7-5.7C34.3 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-8l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.1H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C36.9 39.2 44 34 44 24c0-1.3-.1-2.6-.4-3.9z"/></svg>Entrar com Google</button></div>
 <div class="small" id="loginErro"></div>
 <div class="small trocarModo" id="esqueciWrap">
 <button type="button" id="btnEsqueci" onclick="esqueciSenha()">Esqueci a senha</button></div>
@@ -128,7 +134,7 @@ button.sec{background:#e3eee5;color:var(--green)}
 <div class="grid3">
 <div class="mini"><div class="lbl">Entradas</div><div class="val pos" id="vEntradas"></div></div>
 <div class="mini"><div class="lbl">Saídas</div><div class="val neg" id="vSaidas"></div></div>
-<div class="mini"><div class="lbl">Saldo do mês</div><div class="val" id="vSaldo"></div></div></div>
+<div class="mini"><div class="lbl">Saldo mês</div><div class="val" id="vSaldo"></div></div></div>
 <div class="card" id="acertoCard" style="display:none"><b>Registrar acerto</b>
 <div class="small">Quando um paga o outro para acertar os gastos compartilhados, registre aqui para o saldo baixar.</div>
 <div class="small">Quem pagou o acerto?</div><select id="acertoQuem"></select>
@@ -507,6 +513,7 @@ function aplicarModo(modo){
  document.getElementById('btnPrincipal').textContent=
   recuperar?'Salvar senha nova':(criar?'Criar conta':'Entrar');
  document.getElementById('esqueciWrap').style.display=modo==='entrar'?'':'none';
+ document.getElementById('googleWrap').style.display=recuperar?'none':'';
  document.getElementById('trocarModo').style.display=(modo==='convite'||recuperar)?'none':'';
  document.getElementById('trocarTexto').textContent=
   criar?'Já tem conta?':'Ainda não tem conta?';
@@ -548,6 +555,10 @@ function traduzirErroAuth(e){
   return 'A senha nova precisa ser diferente da senha atual.';
  if(/weak password|password is too weak/i.test(m))
   return 'Senha fraca. Use uma senha maior e menos óbvia.';
+ if(/provider.*not enabled|unsupported provider/i.test(m))
+  return 'O login com Google ainda não está ativado. Use e-mail e senha.';
+ if(/access_denied|cancel/i.test(m))
+  return 'Login com Google cancelado.';
  if(/failed to fetch|network/i.test(m))
   return 'Sem conexão. Confira a internet e tente de novo.';
  if(/signups not allowed|signup.*disabled/i.test(m))
@@ -632,6 +643,75 @@ function esqueciSenha(){
  .then(function(){
   enviandoRecuperacao=false;btn.disabled=false;btn.textContent='Esqueci a senha';});
 }
+
+function ehNativo(){return !!(window.Capacitor&&window.Capacitor.isNativePlatform&&window.Capacitor.isNativePlatform());}
+function entrarComGoogle(){
+ document.getElementById('loginErro').textContent='';
+ var convite=document.getElementById('convite').value.trim();
+ if(convite)localStorage.setItem('oauth_convite',JSON.stringify(
+  {codigo:convite,email:document.getElementById('email').value.trim(),
+   nome:document.getElementById('nome').value.trim()}));
+ localStorage.setItem('oauth_google','1');
+ var destino=ehNativo()?'financasdocasal://auth':
+  'https://carciuszion-gmail.github.io/financas-casal-supabase/';
+ var url=SB+'/auth/v1/authorize?provider=google&redirect_to='+encodeURIComponent(destino);
+ if(ehNativo()&&window.Capacitor.Plugins&&window.Capacitor.Plugins.Browser){
+  window.Capacitor.Plugins.Browser.open({url:url}).catch(function(){
+   document.getElementById('loginErro').textContent=
+    'Não foi possível abrir o login do Google. Tente de novo.';});
+ }else location.href=url;
+}
+function concluirLoginGoogle(p){
+ localStorage.removeItem('oauth_google');
+ sessao={access_token:p.get('access_token'),refresh_token:p.get('refresh_token'),
+  token_type:p.get('token_type')||'bearer',
+  expires_in:Number(p.get('expires_in')||3600),user:null};
+ var salvo=null;
+ try{salvo=JSON.parse(localStorage.getItem('oauth_convite')||'null');}catch(e){}
+ if(salvo&&salvo.codigo){
+  document.getElementById('convite').value=salvo.codigo;
+  if(salvo.nome)document.getElementById('nome').value=salvo.nome;
+ }
+ localStorage.removeItem('oauth_convite');
+ sbFetch('/auth/v1/user').then(function(u){
+  sessao.user=u;
+  var meta=u.user_metadata||{};
+  var nomeGoogle=meta.full_name||meta.name||'';
+  if(nomeGoogle&&!document.getElementById('nome').value.trim())
+   document.getElementById('nome').value=nomeGoogle;
+  return guardarSessao(sessao);
+ }).catch(function(e){
+  document.getElementById('loginErro').textContent=
+   'Não foi possível entrar com o Google. Tente de novo.';});
+}
+function detectarLoginGoogle(){
+ if(!location.hash||location.hash.length<2)return false;
+ var p=new URLSearchParams(location.hash.substring(1));
+ if(!p.get('access_token')||p.get('type')==='recovery')return false;
+ history.replaceState(null,'',location.pathname+location.search);
+ concluirLoginGoogle(p);
+ return true;
+}
+(function(){
+ if(!ehNativo()||!window.Capacitor.Plugins||!window.Capacitor.Plugins.App)return;
+ function tratar(url){
+  if(!url||url.indexOf('financasdocasal://auth')!==0)return;
+  var resto=url.substring(url.indexOf('#')>=0?url.indexOf('#')+1:url.indexOf('?')+1);
+  var p=new URLSearchParams(resto);
+  if(window.Capacitor.Plugins.Browser)window.Capacitor.Plugins.Browser.close().catch(function(){});
+  if(p.get('error')||p.get('error_description')){
+   localStorage.removeItem('oauth_google');
+   document.getElementById('loginErro').textContent=
+    /access_denied/.test(p.get('error')||'')?'Login com Google cancelado.':
+    'Não foi possível entrar com o Google. Tente de novo.';
+   return;
+  }
+  if(p.get('access_token'))concluirLoginGoogle(p);
+ }
+ window.Capacitor.Plugins.App.addListener('appUrlOpen',function(e){tratar(e&&e.url);});
+ if(window.Capacitor.Plugins.App.getLaunchUrl)
+  window.Capacitor.Plugins.App.getLaunchUrl().then(function(r){tratar(r&&r.url);}).catch(function(){});
+})();
 function detectarRecuperacao(){
  if(!location.hash||location.hash.length<2)return false;
  var p=new URLSearchParams(location.hash.substring(1));
@@ -639,7 +719,11 @@ function detectarRecuperacao(){
  if(erro){
   history.replaceState(null,'',location.pathname+location.search);
   aplicarModo('entrar');
-  document.getElementById('loginErro').textContent=
+  var eraGoogle=localStorage.getItem('oauth_google');
+  localStorage.removeItem('oauth_google');
+  document.getElementById('loginErro').textContent=eraGoogle?
+   (/access_denied/.test(erro)?'Login com Google cancelado.':
+    'Não foi possível entrar com o Google. Tente de novo.'):
    'O link expirou ou já foi usado. Toque em "Esqueci a senha" para receber outro.';
   return true;
  }
@@ -741,8 +825,8 @@ var orc=CFG.orcamento_mensal||20000,pct=Math.min(100,saidas/orc*100);
 document.getElementById('budgetBar').style.width=pct+'%';
 document.getElementById('budgetTxt').textContent=fmt(saidas)+' de '+fmt(orc)+' ('+pct.toFixed(0)+'%)';
 document.getElementById('amtA').textContent=fmt(pagoA);document.getElementById('amtB').textContent=fmt(pagoB);
-document.getElementById('detA').textContent='pagou no mês · individual '+fmt(indA);
-document.getElementById('detB').textContent='pagou no mês · individual '+fmt(indB);
+document.getElementById('detA').innerHTML='pagou no mês · individual<span class="indVal">'+fmt(indA)+'</span>';
+document.getElementById('detB').innerHTML='pagou no mês · individual<span class="indVal">'+fmt(indB)+'</span>';
 var cats=Object.keys(porCat).sort(function(a,b){return porCat[b]-porCat[a];});
 var total=saidas||1,acc=0,segs='';
 cats.forEach(function(c,i){var frac=porCat[c]/total,a0=acc*360,a1=(acc+frac)*360;acc+=frac;
@@ -936,7 +1020,7 @@ document.getElementById('tipo').value=/entrada|recebi|sal[aá]rio/.test(t)?'entr
 document.getElementById('descricao').value=t.replace(/sa[ií]da|entrada|de|reais/g,'').replace(/\d+(?:[.,]\d+)?/,'').trim()||'Lançamento por voz';
 document.getElementById('formCard').style.display='block';document.getElementById('formCard').scrollIntoView({behavior:'smooth'});};
 r.start();}
-if(!detectarRecuperacao()&&sessao&&usuario)garantirCasal().then(mostrar).catch(function(){});
+if(!detectarLoginGoogle()&&!detectarRecuperacao()&&sessao&&usuario)garantirCasal().then(mostrar).catch(function(){});
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js');
 
 var importados=[];var faturaVencimento=null;
