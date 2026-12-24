@@ -146,7 +146,7 @@ button.sairConta{background:#fee2e2;color:#991b1b}
 <div id="listaNotificacoes"><p class="small">Carregando…</p></div></div>
 <div id="app" style="display:none">
 <div class="row"><input type="month" id="mes" onchange="carregar()"></div>
-<div class="hero"><div class="lbl">Saldo entre vocês</div><div class="big" id="heroVal">R$ 0,00</div><div id="heroWho"></div><button class="sec" style="width:auto;margin-top:10px" onclick="abrirAcerto()">⇄ Registrar acerto</button></div>
+<div class="hero"><div class="lbl" id="heroLbl">Saldo entre vocês</div><div class="big" id="heroVal">R$ 0,00</div><div id="heroWho"></div><button class="sec" id="btnAcerto" style="width:auto;margin-top:10px" onclick="abrirAcerto()">⇄ Registrar acerto</button></div>
 <div class="grid3">
 <div class="mini"><div class="lbl">Entradas</div><div class="val pos" id="vEntradas"></div></div>
 <div class="mini"><div class="lbl">Saídas</div><div class="val neg" id="vSaidas"></div></div>
@@ -185,7 +185,7 @@ button.sairConta{background:#fee2e2;color:#991b1b}
 <div class="row"><select id="pagamento"><option value="">Forma de pagamento</option><option>Cartão de crédito</option><option>Débito</option><option>Transferência</option><option>Pix</option></select><input id="parcelas" type="number" min="1" max="48" step="1" value="1" placeholder="Parcelas"></div>
 <div class="row"><button class="sec" onclick="cancelarEdicao()">Cancelar</button><button onclick="salvar()">Salvar</button></div></div>
 <div class="row"><input id="fTexto" style="flex:1" placeholder="Buscar descrição ou valor…" oninput="render(ultimos)">
-<select id="fPessoa" style="flex:1" onchange="render(ultimos)"><option value="">Ambos</option><option>Carcius</option><option>Euziane</option></select></div>
+<select id="fPessoa" style="flex:1" onchange="render(ultimos)"><option value="">Todos</option><option>Carcius</option><option>Euziane</option></select></div>
 <div class="card"><div style="display:flex;justify-content:space-between;align-items:center"><b>Lançamentos do mês</b>
 <span style="display:flex;gap:4px;align-items:center"><select id="ordenarPor" onchange="render(ultimos)" style="width:auto;padding:4px 6px;font-size:12px;border-radius:8px">
 <option value="">Ordenar</option><option value="data">Data</option><option value="descricao">Descrição</option><option value="valor">Valor</option></select>
@@ -226,18 +226,28 @@ button.sairConta{background:#fee2e2;color:#991b1b}
 var usuario=localStorage.getItem('usuario')||'';
 var CFG={pessoa_a:'Carcius',pessoa_b:'Euziane',divisao_a:50,cor_a:'#c4532e',cor_b:'#2563eb',vencimento_a:0,vencimento_b:0,fechamento_a:0,fechamento_b:0,orcamento_mensal:20000};
 var CORES_PART=['#c4532e','#2563eb','#7c3aed','#db2777','#d97706','#0891b2','#92400e'];
+// Vinculo = participante 2 aceitou o convite (tem conta/user_id).
+// Sem vinculo (convite nao aceito ou vinculo desfeito): so o participante 1
+// aparece, rateio 100% pra ele nos novos lancamentos.
+function temVinculo(){return typeof MEMBROS!=='undefined'&&MEMBROS.length>1&&!!MEMBROS[1].user_id;}
+function divisaoAtual(){return temVinculo()?CFG.divisao_a:100;}
+function nomeExib(nome){return (!temVinculo()&&nome&&nome!==CFG.pessoa_a)?'Participante 2':nome;}
 function aplicarConfig(){
+ var vinculo=temVinculo();
  var outro=usuario===CFG.pessoa_a?CFG.pessoa_b:CFG.pessoa_a;
- document.getElementById('subtitulo').textContent=usuario+' & '+outro+' · prosperando juntos';
+ document.getElementById('subtitulo').textContent=vinculo
+  ?usuario+' & '+outro+' · prosperando juntos'
+  :CFG.pessoa_a+' · prosperando sempre';
  document.getElementById('nomeA').textContent=CFG.pessoa_a;
- document.getElementById('nomeB').textContent=CFG.pessoa_b;
+ document.getElementById('nomeB').textContent=vinculo?CFG.pessoa_b:'Participante 2';
  document.getElementById('cardA').style.background=CFG.cor_a;
  document.getElementById('cardB').style.background=CFG.cor_b;
- [['nome',''],['quem',''],['acertoQuem',''],['fPessoa','Ambos'],['aQuem','Quem: manter']].forEach(function(par){
+ var pessoas=vinculo?[CFG.pessoa_a,CFG.pessoa_b]:[CFG.pessoa_a];
+ [['quem',''],['acertoQuem',''],['fPessoa','Todos'],['aQuem','Quem: manter']].forEach(function(par){
   var sel=document.getElementById(par[0]);if(!sel)return;var atual=sel.value;
   sel.innerHTML=(par[1]?'<option value="">'+par[1]+'</option>':'')+
-   '<option>'+CFG.pessoa_a+'</option><option>'+CFG.pessoa_b+'</option>';
-  if(atual===CFG.pessoa_a||atual===CFG.pessoa_b)sel.value=atual;
+   pessoas.map(function(nome){return '<option>'+nome+'</option>';}).join('');
+  if(pessoas.indexOf(atual)>=0)sel.value=atual;
  });
 }
 function carregarConfig(){api('getConfig').then(function(c){CFG=c;aplicarConfig();if(ultimos.length)render(ultimos);}).catch(function(){});}
@@ -266,8 +276,11 @@ function abrirConfig(){
  var eu=MEMBROS.filter(function(m){return sessao&&m.user_id===sessao.user.id;})[0];
  var outro=MEMBROS.filter(function(m){return eu&&m.id!==eu.id&&m.user_id;})[0];
  document.getElementById('desfazerWrap').style.display=outro?'':'none';
- document.getElementById('cfgDivisao').value=CFG.divisao_a;
- document.getElementById('cfgDivisaoB').value=100-CFG.divisao_a;
+ var vinculoCfg=temVinculo();
+ document.getElementById('cfgDivisao').value=vinculoCfg?CFG.divisao_a:100;
+ document.getElementById('cfgDivisaoB').value=vinculoCfg?100-CFG.divisao_a:0;
+ document.getElementById('cfgDivisao').disabled=!vinculoCfg;
+ document.getElementById('cfgDivisaoB').disabled=!vinculoCfg;
  document.getElementById('cfgVencA').value=CFG.vencimento_a||'';
  document.getElementById('cfgVencB').value=CFG.vencimento_b||'';
  document.getElementById('cfgFechaA').value=CFG.fechamento_a||'';
@@ -286,7 +299,7 @@ function sincronizarRateio(quem){
 function salvarConfig(){
  var nova={pessoa_a:document.getElementById('cfgNomeA').value.trim()||CFG.pessoa_a,
   pessoa_b:document.getElementById('cfgNomeB').value.trim()||CFG.pessoa_b,
-  divisao_a:Math.min(100,Math.max(0,parseFloat(document.getElementById('cfgDivisao').value)||50)),
+  divisao_a:temVinculo()?Math.min(100,Math.max(0,parseFloat(document.getElementById('cfgDivisao').value)||50)):CFG.divisao_a,
   cor_a:document.getElementById('cfgCorA').dataset.cor,cor_b:document.getElementById('cfgCorB').dataset.cor,
   vencimento_a:parseInt(document.getElementById('cfgVencA').value)||0,vencimento_b:parseInt(document.getElementById('cfgVencB').value)||0,
   fechamento_a:parseInt(document.getElementById('cfgFechaA').value)||0,fechamento_b:parseInt(document.getElementById('cfgFechaB').value)||0,
@@ -1269,15 +1282,32 @@ var entradas=0,saidas=0,porCat={},acerto=0,pagoA=0,pagoB=0,indA=0,indB=0;
 // Saldo entre voces e sempre do casal inteiro, mesmo com uma pessoa selecionada no topo
 ls.forEach(function(l){if(l.tipo==='acerto'){acerto+=(l.quem===CFG.pessoa_a)?l.valor:-l.valor;return;}
 if(l.tipo!=='entrada'&&l.escopo==='casal'){var pA=l.valor*(l.divisao/100);acerto+=(l.quem===CFG.pessoa_a)?(l.valor-pA):-pA;}});
-// Totais, orcamento, categorias e cards seguem a pessoa selecionada no topo (Ambos = os dois)
+// Totais, orcamento, categorias e cards seguem a pessoa selecionada no topo (Todos = os dois)
 var pessoaSel=document.getElementById('fPessoa').value;
 var base=pessoaSel?ls.filter(function(l){return l.quem===pessoaSel;}):ls;
 base.forEach(function(l){if(l.tipo==='acerto')return;
 if(l.tipo==='entrada')entradas+=l.valor;else{saidas+=l.valor;porCat[l.categoria]=(porCat[l.categoria]||0)+l.valor;
 if(l.quem===CFG.pessoa_a)pagoA+=l.valor;else pagoB+=l.valor;
 if(l.escopo!=='casal'){if(l.quem===CFG.pessoa_a)indA+=l.valor;else indB+=l.valor;}}});
-document.getElementById('heroVal').textContent=fmt(Math.abs(acerto));
-window._acertoAtual=acerto;document.getElementById('heroWho').textContent=acerto>0.004?(CFG.pessoa_b+' deve a '+CFG.pessoa_a):acerto<-0.004?(CFG.pessoa_a+' deve a '+CFG.pessoa_b):'Vocês estão quites 🎉';
+window._acertoAtual=acerto;
+if(temVinculo()){
+ document.getElementById('heroLbl').textContent='Saldo entre vocês';
+ document.getElementById('heroVal').textContent=fmt(Math.abs(acerto));
+ document.getElementById('heroWho').style.display='';
+ document.getElementById('heroWho').textContent=acerto>0.004?(CFG.pessoa_b+' deve a '+CFG.pessoa_a):acerto<-0.004?(CFG.pessoa_a+' deve a '+CFG.pessoa_b):'Vocês estão quites 🎉';
+ document.getElementById('btnAcerto').style.display='';
+}else{
+ // Sem vinculo: saldo proprio do participante 1 no mes (entradas - saidas)
+ var saldoProprio=0;
+ ls.forEach(function(l){if(l.quem!==CFG.pessoa_a||l.tipo==='acerto')return;
+  saldoProprio+=l.tipo==='entrada'?l.valor:-l.valor;});
+ document.getElementById('heroLbl').textContent='Saldo';
+ document.getElementById('heroVal').textContent=fmt(saldoProprio);
+ document.getElementById('heroWho').style.display='none';
+ document.getElementById('heroWho').textContent='';
+ document.getElementById('btnAcerto').style.display='none';
+ document.getElementById('acertoCard').style.display='none';
+}
 document.getElementById('vEntradas').textContent=fmt(entradas);
 document.getElementById('vSaidas').textContent=fmt(saidas);
 document.getElementById('vSaldo').textContent=fmt(entradas-saidas);
@@ -1298,7 +1328,7 @@ document.getElementById('legenda').innerHTML=cats.map(function(c,i){
 return '<div class="legend"><span><span class="dot" style="background:'+CORES[i%8]+'"></span>'+c+'</span><span>'+fmt(porCat[c])+' · '+(porCat[c]/total*100).toFixed(0)+'%</span></div>';}).join('');
 document.getElementById('selTodos').checked=false;document.getElementById('lista').innerHTML=ordenar(filtrar(ls)).map(function(l){
 return '<div class="item"><input type="checkbox" class="sel" value="'+l.id+'" style="width:auto;flex:0 0 auto" onchange="atualizarSelecao()"><span class="left">'+l.data.substring(8,10)+'/'+l.data.substring(5,7)+' · '+descExib(l)+
-'<br><span class="small">'+l.categoria+' · '+l.quem+' · '+(l.escopo==='casal'?'casal':'individual')+(l.pagamento?' · '+l.pagamento:'')+(l.dataCompra&&l.dataCompra!==l.data?' · compra '+l.dataCompra.substring(8,10)+'/'+l.dataCompra.substring(5,7):'')+'</span></span>'+
+'<br><span class="small">'+l.categoria+' · '+nomeExib(l.quem)+' · '+(l.escopo==='casal'?'casal':'individual')+(l.pagamento?' · '+l.pagamento:'')+(l.dataCompra&&l.dataCompra!==l.data?' · compra '+l.dataCompra.substring(8,10)+'/'+l.dataCompra.substring(5,7):'')+'</span></span>'+
 '<span class="right '+(l.tipo==='entrada'?'pos':l.tipo==='acerto'?'':'neg')+'"><b>'+(l.tipo==='entrada'?'+':l.tipo==='acerto'?'⇄ ':'−')+fmt(l.valor)+'</b>'+
 ' <button class="iconbtn" aria-label="Editar" onclick="editarItem(\''+l.id+'\')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3a2.8 2.8 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/></svg></button>'+
 '<button class="iconbtn" aria-label="Excluir" onclick="excluir(\''+l.id+'\')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M19 6l-1 14H6L5 6"/><path d="M10 11v6M14 11v6"/></svg></button></span></div>';}).join('')||'<p class="small">Nenhum lançamento neste mês.</p>';atualizarSelecao();
@@ -1337,7 +1367,7 @@ function dataVencimento(dataCompra,quem,parcela){
 }
 function salvar(){var l={data:document.getElementById('data').value||new Date().toISOString().substring(0,10),tipo:document.getElementById('tipo').value,
 valor:parseFloat(document.getElementById('valor').value),descricao:document.getElementById('descricao').value||'Lançamento',
-categoria:document.getElementById('categoria').value,quem:document.getElementById('quem').value,escopo:document.getElementById('escopo').value,divisao:CFG.divisao_a,pagamento:document.getElementById('pagamento').value};
+categoria:document.getElementById('categoria').value,quem:document.getElementById('quem').value,escopo:document.getElementById('escopo').value,divisao:divisaoAtual(),pagamento:document.getElementById('pagamento').value};
 if(editandoId){var orig=ultimos.filter(function(x){return x.id===editandoId;})[0];if(orig){l.parcela=orig.parcela||'';l.dataCompra=orig.dataCompra||'';l.divisao=orig.divisao;}}
 if(!l.valor){alert('Informe o valor.');return;}
 var chamada;
@@ -1366,7 +1396,11 @@ var cs=document.getElementById('categoria');
 if(![].some.call(cs.options,function(o){return o.value===l.categoria;})){
  var o=document.createElement('option');o.textContent=l.categoria;cs.insertBefore(o,cs.lastChild);}
 cs.value=l.categoria;
-document.getElementById('escopo').value=l.escopo;document.getElementById('quem').value=l.quem;
+document.getElementById('escopo').value=l.escopo;
+var qs=document.getElementById('quem');
+if(![].some.call(qs.options,function(o){return o.value===l.quem;})){
+ var qo=document.createElement('option');qo.value=l.quem;qo.textContent=nomeExib(l.quem);qs.appendChild(qo);}
+qs.value=l.quem;
 document.getElementById('data').value=l.data;document.getElementById('pagamento').value=l.pagamento||'';
 var f=document.getElementById('formCard');f.style.display='block';f.scrollIntoView({behavior:'smooth'});}
 function cancelarEdicao(){editandoId=null;document.getElementById('formTitulo').textContent='Novo lançamento';
@@ -1443,7 +1477,7 @@ function salvarAcerto(){
  var obs=document.getElementById('acertoObs').value.trim();
  api('adicionar',{lancamento:{data:document.getElementById('acertoData').value||new Date().toISOString().substring(0,10),
   tipo:'acerto',descricao:'Acerto'+(obs?' — '+obs:''),valor:valor,categoria:'Acerto',
-  quem:document.getElementById('acertoQuem').value,escopo:'casal',divisao:CFG.divisao_a,pagamento:''}})
+  quem:document.getElementById('acertoQuem').value,escopo:'casal',divisao:divisaoAtual(),pagamento:''}})
  .then(function(){document.getElementById('acertoCard').style.display='none';
   document.getElementById('acertoObs').value='';carregar();})
  .catch(function(){alert('Erro ao registrar. Tente de novo.');});
@@ -1548,7 +1582,7 @@ function mostrarImportacao(txt){
    var valorNu=parseFloat(mNu[4].replace(/\./g,'').replace(',','.'));
    if(descNu==='Carcius Jacinto'||descNu.length>60||valorNu<=0)continue;
    importados.push({data:anoNu+'-'+meses[mNu[2]]+'-'+mNu[1],tipo:'saida',descricao:descNu,valor:valorNu,
-    categoria:categoriaDe(descNu),quem:usuario,escopo:'casal',divisao:CFG.divisao_a,pagamento:'Cartão de crédito'});
+    categoria:categoriaDe(descNu),quem:usuario,escopo:'casal',divisao:divisaoAtual(),pagamento:'Cartão de crédito'});
   }
   if(importados.length){prepararImportacao(txt);return;}
  }
@@ -1564,7 +1598,7 @@ function mostrarImportacao(txt){
   if(/Pagamento|Total/.test(desc)||desc.length>45||valor<=0)continue;
   var mes=parseInt(m[2]),a=mes>mesEmissao?ano-1:ano;
   importados.push({data:a+'-'+m[2]+'-'+m[1],tipo:'saida',descricao:desc,valor:valor,
-   categoria:categoriaDe(desc),quem:usuario,escopo:'casal',divisao:CFG.divisao_a,pagamento:'Cartão de crédito'});
+   categoria:categoriaDe(desc),quem:usuario,escopo:'casal',divisao:divisaoAtual(),pagamento:'Cartão de crédito'});
  }
  if(!importados.length){card.innerHTML='<b>Nenhum lançamento encontrado nesse PDF.</b>';return;}
  prepararImportacao(txt);
@@ -1573,11 +1607,12 @@ function prepararImportacao(txt,titulo){
  importados.forEach(separarParcela);
  var card=document.getElementById('importCard');
  var total=importados.reduce(function(s,l){return s+(l.tipo==='entrada'?l.valor:-l.valor);},0);
- var quemPadrao=/EUZIANE/i.test(txt)?CFG.pessoa_b:usuario;
+ var quemPadrao=(temVinculo()&&/EUZIANE/i.test(txt))?CFG.pessoa_b:(usuario||CFG.pessoa_a);
+ if(!temVinculo())quemPadrao=CFG.pessoa_a;
  var expandidos=faturaVencimento?expandirParcelasFuturas(importados).length:importados.length;
  card.innerHTML='<b>'+(titulo||'Importar fatura')+'</b><div class="small">'+importados.length+' lançamentos · total '+fmt(total)+(expandidos>importados.length?' · com as parcelas futuras serão '+expandidos+' lançamentos':'')+'</div>'+
  '<div class="small">Lançamentos que já existem não serão importados de novo.</div>'+
- '<div class="row"><select id="impQuem"><option'+(quemPadrao===CFG.pessoa_a?' selected':'')+'>'+CFG.pessoa_a+'</option><option'+(quemPadrao===CFG.pessoa_b?' selected':'')+'>'+CFG.pessoa_b+'</option></select>'+
+ '<div class="row"><select id="impQuem"><option'+(quemPadrao===CFG.pessoa_a?' selected':'')+'>'+CFG.pessoa_a+'</option>'+(temVinculo()?'<option'+(quemPadrao===CFG.pessoa_b?' selected':'')+'>'+CFG.pessoa_b+'</option>':'')+'</select>'+
  '<select id="impEscopo"><option value="casal">Do casal</option><option value="individual">Individual</option></select></div>'+
  '<div style="max-height:260px;overflow:auto">'+importados.map(function(l,i){
    return '<div class="item"><input type="checkbox" class="impSel" checked value="'+i+'" style="width:auto;flex:0 0 auto"><span class="left">'+l.data.substring(8,10)+'/'+l.data.substring(5,7)+' · '+descExib(l)+'</span><span class="right '+(l.tipo==='entrada'?'pos':'neg')+'"><b>'+(l.tipo==='entrada'?'+':'−')+fmt(l.valor)+'</b></span></div>';}).join('')+'</div>'+
@@ -1605,7 +1640,7 @@ function importarFaturaCSV(file){
    if(!valor||valor<0)return;
    var desc=m[2].replace(/^"|"$/g,'').trim();
    importados.push({data:m[1],tipo:'saida',descricao:desc,valor:valor,
-    categoria:categoriaAuto(desc),escopo:'casal',divisao:CFG.divisao_a,pagamento:'Cartão de crédito'});
+    categoria:categoriaAuto(desc),escopo:'casal',divisao:divisaoAtual(),pagamento:'Cartão de crédito'});
   });
   if(!importados.length){card.innerHTML='<b>Nenhum lançamento encontrado nesse CSV.</b>';return;}
   prepararImportacao('','Importar fatura');
@@ -1626,7 +1661,7 @@ function importarCSV(input){
    var pag=/pix/i.test(desc)?'Pix':/débito|debito/i.test(desc)?'Débito':'Transferência';
    importados.push({data:m[3]+'-'+m[2]+'-'+m[1],tipo:valor>0?'entrada':'saida',
     descricao:desc,valor:Math.abs(valor),categoria:categoriaAuto(desc),
-    escopo:'casal',divisao:CFG.divisao_a,pagamento:pag});
+    escopo:'casal',divisao:divisaoAtual(),pagamento:pag});
   });
   if(!importados.length){card.innerHTML='<b>Nenhuma movimentação encontrada nesse arquivo.</b>';return;}
   prepararImportacao('','Importar extrato');
@@ -1715,7 +1750,7 @@ function importarXlsx(input){
     var l={data:dataISO(r.data),tipo:r.tipo||'saida',descricao:r.descricao||'Lançamento',
      parcela:String(r.parcela||''),valor:Number(r.valor)||0,categoria:r.categoria||'Outros',
      quem:r.quem||CFG.pessoa_a,escopo:r.escopo||'casal',
-     divisao:Number(r.divisao_pct||r.divisao_carcius_pct||CFG.divisao_a),
+     divisao:Number(r.divisao_pct||r.divisao_carcius_pct||divisaoAtual()),
      pagamento:r.forma_pagamento||r.pagamento||r.__EMPTY||'',
      dataCompra:dataISO(r.data_compra||r.dataCompra||r.__EMPTY_1||'')};
     if(!l.parcela)separarParcela(l);
