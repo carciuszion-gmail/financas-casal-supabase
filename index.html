@@ -232,6 +232,22 @@ var CORES_PART=['#c4532e','#2563eb','#7c3aed','#db2777','#d97706','#0891b2','#92
 function temVinculo(){return typeof MEMBROS!=='undefined'&&MEMBROS.length>1&&!!MEMBROS[1].user_id;}
 function divisaoAtual(){return temVinculo()?CFG.divisao_a:100;}
 function nomeExib(nome){return (!temVinculo()&&nome&&nome!==CFG.pessoa_a)?'Participante 2':nome;}
+// Lancamento do participante 2 anterior a entrada do participante atual
+// (entrou_em): exibe "Participante 2", nao o nome de quem entrou depois.
+function entradaB(){var B=typeof MEMBROS!=='undefined'?MEMBROS[1]:null;
+ return B&&B.entrou_em?String(B.entrou_em).substring(0,10):null;}
+function lancAntigoB(l){var e=entradaB();
+ return !!(e&&l&&l.quem&&l.quem!==CFG.pessoa_a&&l.data&&String(l.data).substring(0,10)<e);}
+function nomeLanc(l){return lancAntigoB(l)?'Participante 2':nomeExib(l&&l.quem);}
+function casaPessoa(l,p){if(!p)return true;
+ if(p==='Participante 2')return lancAntigoB(l);
+ return l.quem===p&&!lancAntigoB(l);}
+// Rotulo do participante 2 no mes exibido (card/hero): mes anterior a
+// entrada mostra "Participante 2"; do mes da entrada em diante, o nome real.
+function nomeBNoMes(){if(!temVinculo())return 'Participante 2';
+ var e=entradaB();if(!e)return CFG.pessoa_b;
+ var mes=document.getElementById('mes').value;
+ return (mes&&mes<e.substring(0,7))?'Participante 2':CFG.pessoa_b;}
 function aplicarConfig(){
  var vinculo=temVinculo();
  var outro=usuario===CFG.pessoa_a?CFG.pessoa_b:CFG.pessoa_a;
@@ -249,6 +265,12 @@ function aplicarConfig(){
    pessoas.map(function(nome){return '<option>'+nome+'</option>';}).join('');
   if(pessoas.indexOf(atual)>=0)sel.value=atual;
  });
+ if(vinculo&&entradaB()){
+  var fp=document.getElementById('fPessoa'),selAtual=fp.value;
+  var op=document.createElement('option');op.value='Participante 2';
+  op.textContent='Participante 2';fp.appendChild(op);
+  if(selAtual==='Participante 2')fp.value=selAtual;
+ }
 }
 function carregarConfig(){api('getConfig').then(function(c){CFG=c;aplicarConfig();if(ultimos.length)render(ultimos);}).catch(function(){});}
 function swatches(elId,atual){
@@ -462,7 +484,7 @@ function dadosLancamento(l){
  return {lancamento_id:l.id||null,tipo:l.tipo,valor:Number(l.valor)||0,
   categoria:l.categoria||null,descricao:l.descricao||null,parcela:l.parcela||null,
   data:l.data||null,data_compra:l.dataCompra||null,escopo:l.escopo,
-  forma_pagamento:l.pagamento||null,quem:l.quem||null,divisao_pct:Number(l.divisao)||0};
+  forma_pagamento:l.pagamento||null,quem:nomeLanc(l)||null,divisao_pct:Number(l.divisao)||0};
 }
 function textoCampoLancamento(campo,l){
  if(campo==='tipo')return l.tipo==='entrada'?'Entrada':l.tipo==='acerto'?'Acerto':'Saída';
@@ -470,6 +492,7 @@ function textoCampoLancamento(campo,l){
  if(campo==='data'||campo==='dataCompra')return dataTexto(l[campo]);
  if(campo==='escopo')return l.escopo==='casal'?'Casal':'Individual';
  if(campo==='divisao')return (Number(l.divisao)||0)+'%';
+ if(campo==='quem')return nomeLanc(l)||'não informado';
  return l[campo]?String(l[campo]):'não informado';
 }
 function mudancasLancamento(antes,depois){
@@ -1284,7 +1307,7 @@ ls.forEach(function(l){if(l.tipo==='acerto'){acerto+=(l.quem===CFG.pessoa_a)?l.v
 if(l.tipo!=='entrada'&&l.escopo==='casal'){var pA=l.valor*(l.divisao/100);acerto+=(l.quem===CFG.pessoa_a)?(l.valor-pA):-pA;}});
 // Totais, orcamento, categorias e cards seguem a pessoa selecionada no topo (Todos = os dois)
 var pessoaSel=document.getElementById('fPessoa').value;
-var base=pessoaSel?ls.filter(function(l){return l.quem===pessoaSel;}):ls;
+var base=pessoaSel?ls.filter(function(l){return casaPessoa(l,pessoaSel);}):ls;
 base.forEach(function(l){if(l.tipo==='acerto')return;
 if(l.tipo==='entrada')entradas+=l.valor;else{saidas+=l.valor;porCat[l.categoria]=(porCat[l.categoria]||0)+l.valor;
 if(l.quem===CFG.pessoa_a)pagoA+=l.valor;else pagoB+=l.valor;
@@ -1294,7 +1317,7 @@ if(temVinculo()){
  document.getElementById('heroLbl').textContent='Saldo entre vocês';
  document.getElementById('heroVal').textContent=fmt(Math.abs(acerto));
  document.getElementById('heroWho').style.display='';
- document.getElementById('heroWho').textContent=acerto>0.004?(CFG.pessoa_b+' deve a '+CFG.pessoa_a):acerto<-0.004?(CFG.pessoa_a+' deve a '+CFG.pessoa_b):'Vocês estão quites 🎉';
+ document.getElementById('heroWho').textContent=acerto>0.004?(nomeBNoMes()+' deve a '+CFG.pessoa_a):acerto<-0.004?(CFG.pessoa_a+' deve a '+nomeBNoMes()):'Vocês estão quites 🎉';
  document.getElementById('btnAcerto').style.display='';
 }else{
  // Sem vinculo: saldo proprio do participante 1 no mes (entradas - saidas)
@@ -1314,6 +1337,7 @@ document.getElementById('vSaldo').textContent=fmt(entradas-saidas);
 var orc=CFG.orcamento_mensal||20000,pct=Math.min(100,saidas/orc*100);
 document.getElementById('budgetBar').style.width=pct+'%';
 document.getElementById('budgetTxt').textContent=fmt(saidas)+' de '+fmt(orc)+' ('+pct.toFixed(0)+'%)';
+document.getElementById('nomeB').textContent=nomeBNoMes();
 document.getElementById('amtA').textContent=fmt(pagoA);document.getElementById('amtB').textContent=fmt(pagoB);
 document.getElementById('detA').innerHTML='pagou no mês · individual<span class="indVal">'+fmt(indA)+'</span>';
 document.getElementById('detB').innerHTML='pagou no mês · individual<span class="indVal">'+fmt(indB)+'</span>';
@@ -1328,7 +1352,7 @@ document.getElementById('legenda').innerHTML=cats.map(function(c,i){
 return '<div class="legend"><span><span class="dot" style="background:'+CORES[i%8]+'"></span>'+c+'</span><span>'+fmt(porCat[c])+' · '+(porCat[c]/total*100).toFixed(0)+'%</span></div>';}).join('');
 document.getElementById('selTodos').checked=false;document.getElementById('lista').innerHTML=ordenar(filtrar(ls)).map(function(l){
 return '<div class="item"><input type="checkbox" class="sel" value="'+l.id+'" style="width:auto;flex:0 0 auto" onchange="atualizarSelecao()"><span class="left">'+l.data.substring(8,10)+'/'+l.data.substring(5,7)+' · '+descExib(l)+
-'<br><span class="small">'+l.categoria+' · '+nomeExib(l.quem)+' · '+(l.escopo==='casal'?'casal':'individual')+(l.pagamento?' · '+l.pagamento:'')+(l.dataCompra&&l.dataCompra!==l.data?' · compra '+l.dataCompra.substring(8,10)+'/'+l.dataCompra.substring(5,7):'')+'</span></span>'+
+'<br><span class="small">'+l.categoria+' · '+nomeLanc(l)+' · '+(l.escopo==='casal'?'casal':'individual')+(l.pagamento?' · '+l.pagamento:'')+(l.dataCompra&&l.dataCompra!==l.data?' · compra '+l.dataCompra.substring(8,10)+'/'+l.dataCompra.substring(5,7):'')+'</span></span>'+
 '<span class="right '+(l.tipo==='entrada'?'pos':l.tipo==='acerto'?'':'neg')+'"><b>'+(l.tipo==='entrada'?'+':l.tipo==='acerto'?'⇄ ':'−')+fmt(l.valor)+'</b>'+
 ' <button class="iconbtn" aria-label="Editar" onclick="editarItem(\''+l.id+'\')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3a2.8 2.8 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/></svg></button>'+
 '<button class="iconbtn" aria-label="Excluir" onclick="excluir(\''+l.id+'\')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M19 6l-1 14H6L5 6"/><path d="M10 11v6M14 11v6"/></svg></button></span></div>';}).join('')||'<p class="small">Nenhum lançamento neste mês.</p>';atualizarSelecao();
@@ -1399,7 +1423,7 @@ cs.value=l.categoria;
 document.getElementById('escopo').value=l.escopo;
 var qs=document.getElementById('quem');
 if(![].some.call(qs.options,function(o){return o.value===l.quem;})){
- var qo=document.createElement('option');qo.value=l.quem;qo.textContent=nomeExib(l.quem);qs.appendChild(qo);}
+ var qo=document.createElement('option');qo.value=l.quem;qo.textContent=nomeLanc(l);qs.appendChild(qo);}
 qs.value=l.quem;
 document.getElementById('data').value=l.data;document.getElementById('pagamento').value=l.pagamento||'';
 var f=document.getElementById('formCard');f.style.display='block';f.scrollIntoView({behavior:'smooth'});}
@@ -1420,7 +1444,7 @@ function toggleFiltros(){var f=document.getElementById('filtros');f.style.displa
 function filtrar(ls){var p=document.getElementById('fPessoa').value,pg=document.getElementById('fPagamento').value,
 c=document.getElementById('fCategoria').value,t=document.getElementById('fTipo').value,e=document.getElementById('fEscopo').value,
 tx=document.getElementById('fTexto').value.trim().toLowerCase();
-return ls.filter(function(l){return (!p||l.quem===p)&&(!pg||l.pagamento===pg)&&(!c||l.categoria===c)&&(!t||l.tipo===t)&&(!e||l.escopo===e)&&(!tx||descExib(l).toLowerCase().indexOf(tx)>=0||l.valor.toFixed(2).replace('.',',').indexOf(tx.replace(/r\$\s*/g,'').replace(/\.(?=\d{3})/g,'').replace('.',','))>=0);});}
+return ls.filter(function(l){return casaPessoa(l,p)&&(!pg||l.pagamento===pg)&&(!c||l.categoria===c)&&(!t||l.tipo===t)&&(!e||l.escopo===e)&&(!tx||descExib(l).toLowerCase().indexOf(tx)>=0||l.valor.toFixed(2).replace('.',',').indexOf(tx.replace(/r\$\s*/g,'').replace(/\.(?=\d{3})/g,'').replace('.',','))>=0);});}
 function aplicarFiltros(){render(ultimos);toggleFiltros();}
 function limparFiltros(){['fPagamento','fCategoria','fTipo','fEscopo'].forEach(function(i){document.getElementById(i).value='';});render(ultimos);}
 function selecionados(){return [].map.call(document.querySelectorAll('.sel:checked'),function(c){return c.value;});}
