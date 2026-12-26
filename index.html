@@ -5,7 +5,7 @@
 <link rel="icon" href="icon-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@400;600;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
-<title>Finanças do Casal</title>
+<title>Life Management</title>
 <style>
 :root{--green:#14532d;--green2:#1b6b3a;--bg:#edf2ee;--card:#fff;--ink:#17251b;--muted:#68766c;--a:#c4532e;--b:#177e70;--line:#e2eae3}
 *{box-sizing:border-box}body{font-family:Inter,system-ui,sans-serif;margin:0;background:var(--bg);color:var(--ink)}
@@ -66,6 +66,18 @@ button.sairConta{background:#fee2e2;color:#991b1b}
 .item .left{min-width:0}
 @media(prefers-color-scheme:dark){:root{--bg:#101711;--card:#1b261e;--ink:#e8f0e9;--muted:#9db3a2;--line:#2a3a2e}input,select{background:#243228;color:var(--ink);border-color:#33473a}.bottom{background:rgba(16,23,17,.92)}.trocarModo button{color:#8fd8ab}}
 .item{align-items:flex-start}.item .left{text-align:left;flex:1;min-width:0}
+.escolhaGrid{display:grid;grid-template-columns:1fr;gap:12px;margin-top:12px}
+@media(min-width:640px){.escolhaGrid{grid-template-columns:1fr 1fr}}
+.escolhaCard{background:var(--card);color:var(--ink);border:2px solid var(--line);border-radius:20px;padding:22px 18px;text-align:left;display:flex;flex-direction:column;gap:8px;margin:0}
+.escolhaCard:hover{border-color:var(--green2)}
+.escolhaTitulo{font-family:'Bricolage Grotesque',sans-serif;font-weight:800;font-size:21px;color:var(--green)}
+@media(prefers-color-scheme:dark){.escolhaTitulo{color:#8fd8ab}}
+.pctBig{font-family:'Bricolage Grotesque',sans-serif;font-weight:800;font-size:30px;color:var(--green);white-space:nowrap}
+@media(prefers-color-scheme:dark){.pctBig{color:#8fd8ab}}
+.tarefaItem{display:flex;align-items:flex-start;gap:10px;padding:11px 0;border-bottom:1px solid var(--line)}
+.checkTarefa{flex:0 0 auto;padding-top:2px}
+.checkTarefa input{width:24px;height:24px;margin:0;accent-color:var(--green2)}
+.tarefaFeita{text-decoration:line-through;color:var(--muted)}
 @media(min-width:900px){
  .wrap{max-width:1100px;padding:28px 32px 120px}
  h1{font-size:34px}.sub{font-size:16px}
@@ -79,11 +91,11 @@ button.sairConta{background:#fee2e2;color:#991b1b}
 }
 </style></head><body><div class="wrap">
 <div style="display:flex;justify-content:space-between;align-items:center">
-<h1>Finanças do Casal</h1>
+<h1>Life Management</h1>
 <button class="iconbtn notifBtn" id="btnNotificacoes" aria-label="Notificações" onclick="abrirNotificacoes()" style="color:var(--ink);margin-left:auto;display:none">
 <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg><span class="notifBadge" id="badgeNotificacoes" style="display:none"></span></button><button class="iconbtn" aria-label="Configurações" onclick="abrirConfig()" style="color:var(--ink)">
 <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button></div>
-<div class="sub" id="subtitulo">prosperando juntos</div>
+<div class="sub" id="subtitulo">gestão pessoal</div>
 <div class="card" id="login"><b id="loginTitulo">Entrar</b>
 <input id="nome" placeholder="Seu nome" autocomplete="name" style="display:none" onkeydown="if(event.key==='Enter')acaoPrincipal()">
 <input id="email" type="email" placeholder="E-mail" autocomplete="email" onkeydown="if(event.key==='Enter')acaoPrincipal()">
@@ -144,8 +156,29 @@ button.sairConta{background:#fee2e2;color:#991b1b}
 <button class="sec" style="width:auto" onclick="fecharNotificacoes()">Voltar</button></div>
 <div class="row"><button class="sec" id="btnMarcarTodas" onclick="marcarTodasNotificacoes()">Marcar todas como lidas</button></div>
 <div id="listaNotificacoes"><p class="small">Carregando…</p></div></div>
+<div id="escolha" style="display:none">
+<div class="card"><b>O que você quer gerenciar?</b>
+<div class="escolhaGrid">
+<button type="button" class="escolhaCard" onclick="abrirFinanceira()"><span class="escolhaTitulo">💰 Gestão Financeira</span><span class="small">Lançamentos, orçamento, rateio e acerto do casal</span></button>
+<button type="button" class="escolhaCard" onclick="abrirPlanos()"><span class="escolhaTitulo">🎯 Gestão de Planos</span><span class="small">Metas do ano e as tarefas de cada meta</span></button>
+</div></div></div>
+<div id="planos" style="display:none">
+<div class="row"><button class="sec" style="flex:0 0 auto;width:auto" onclick="voltarEscolha()">← Início</button>
+<select id="planosAno" aria-label="Ano das metas" onchange="mudarAnoPlanos()"></select>
+<button onclick="abrirFormMeta()">＋ Incluir meta</button></div>
+<div class="hero"><div class="lbl" id="planosHeroLbl">Conclusão do ano</div><div class="big" id="planosHeroVal">0%</div>
+<div class="progress" style="background:rgba(255,255,255,.25)"><div id="planosHeroBar" style="width:0%;background:#fff"></div></div>
+<div id="planosHeroTxt" style="margin-top:8px"></div></div>
+<div class="people" id="planosPessoas"></div>
+<div class="card" id="metaFormCard" style="display:none"><b id="metaFormTitulo">Nova meta</b>
+<input id="metaTitulo" placeholder="Meta do ano (ex.: Viajar em família)" onkeydown="if(event.key==='Enter')salvarMeta()">
+<div class="small">Ano da meta</div><input id="metaAno" type="number" min="2000" max="2100" step="1">
+<div class="row"><button class="sec" onclick="fecharFormMeta()">Cancelar</button>
+<button onclick="salvarMeta()">Salvar meta</button></div></div>
+<div id="listaMetas"><p class="small">Carregando…</p></div>
+</div>
 <div id="app" style="display:none">
-<div class="row"><input type="month" id="mes" onchange="carregar()"></div>
+<div class="row"><button class="sec" style="flex:0 0 auto;width:auto" onclick="voltarEscolha()">← Início</button><input type="month" id="mes" onchange="carregar()"></div>
 <div class="hero"><div class="lbl" id="heroLbl">Saldo entre vocês</div><div class="big" id="heroVal">R$ 0,00</div><div id="heroWho"></div><button class="sec" id="btnAcerto" style="width:auto;margin-top:10px" onclick="abrirAcerto()">⇄ Registrar acerto</button></div>
 <div class="grid3">
 <div class="mini"><div class="lbl">Entradas</div><div class="val pos" id="vEntradas"></div></div>
@@ -251,9 +284,9 @@ function nomeBNoMes(){if(!temVinculo())return 'Participante 2';
 function aplicarConfig(){
  var vinculo=temVinculo();
  var outro=usuario===CFG.pessoa_a?CFG.pessoa_b:CFG.pessoa_a;
- document.getElementById('subtitulo').textContent=vinculo
+ document.getElementById('subtitulo').textContent='gestão pessoal · '+(vinculo
   ?usuario+' & '+outro+' · prosperando juntos'
-  :CFG.pessoa_a+' · prosperando sempre';
+  :CFG.pessoa_a+' · prosperando sempre');
  document.getElementById('nomeA').textContent=CFG.pessoa_a;
  document.getElementById('nomeB').textContent=vinculo?CFG.pessoa_b:'Participante 2';
  document.getElementById('cardA').style.background=CFG.cor_a;
@@ -284,9 +317,7 @@ function escolherCor(btn){
 }
 function abrirConfig(){
  if(document.getElementById('notificacoesCard').style.display==='block'){
-  document.getElementById('notificacoesCard').style.display='none';
-  document.getElementById('app').style.display='block';
-  document.getElementById('bottomBar').style.display='block';
+  fecharNotificacoes();
  }
  var card=document.getElementById('configCard');card.style.display='block';
  document.getElementById('cfgNomeA').value=CFG.pessoa_a;
@@ -641,7 +672,11 @@ function carregarNotificacoes(){
 }
 function abrirNotificacoes(){
  abrirNotificacoesAoEntrar=false;
+ if(typeof telaAtual!=='undefined'&&telaAtual!=='notificacoes')telaAnterior=telaAtual;
+ telaAtual='notificacoes';
  document.getElementById('configCard').style.display='none';
+ document.getElementById('escolha').style.display='none';
+ document.getElementById('planos').style.display='none';
  document.getElementById('app').style.display='none';
  document.getElementById('bottomBar').style.display='none';
  var card=document.getElementById('notificacoesCard');
@@ -650,9 +685,9 @@ function abrirNotificacoes(){
 }
 function fecharNotificacoes(){
  document.getElementById('notificacoesCard').style.display='none';
- document.getElementById('app').style.display='block';
- document.getElementById('bottomBar').style.display='block';
- window.scrollTo({top:0,behavior:'smooth'});
+ if(telaAnterior==='financeira')abrirFinanceira();
+ else if(telaAnterior==='planos')abrirPlanos();
+ else voltarEscolha();
 }
 // Push FCM (Android): pede permissão, registra o token do aparelho para o meu
 // membro e abre a tela de notificações ao tocar na notificação.
@@ -681,9 +716,7 @@ function registrarPush(){
    carregarNotificacoes();atualizarAutomatico();});
   Push.addListener('pushNotificationActionPerformed',function(){
    abrirNotificacoesAoEntrar=true;
-   if(document.getElementById('app').style.display==='block'||
-      document.getElementById('notificacoesCard').style.display==='block')
-    abrirNotificacoes();});
+   if(sessao)abrirNotificacoes();});
  }
  var canal=Push.createChannel?Push.createChannel({id:'geral',name:'Notificações do casal',
    description:'Lançamentos e alterações do seu par',importance:5,visibility:1,
@@ -716,8 +749,14 @@ var atualizandoAutomatico=false;
 function cardAberto(id){var el=document.getElementById(id);return el&&el.style.display==='block';}
 function atualizarAutomatico(){
  if(!sessao||document.visibilityState!=='visible'||atualizandoAutomatico)return;
- if(!cardAberto('app')&&!cardAberto('notificacoesCard'))return;
+ if(!cardAberto('app')&&!cardAberto('notificacoesCard')&&!cardAberto('planos'))return;
  carregarNotificacoes();
+ if(cardAberto('planos')){
+  var aeP=document.activeElement;
+  var digitandoP=aeP&&/^(INPUT|SELECT|TEXTAREA)$/.test(aeP.tagName);
+  if(!digitandoP&&!editandoTarefa&&!editandoMetaId)carregarPlanos(true);
+  return;
+ }
  // Não recarrega por cima de edição/seleção/busca em andamento.
  var ae=document.activeElement;
  var digitando=ae&&/^(INPUT|SELECT|TEXTAREA)$/.test(ae.tagName)&&ae.id!=='mes';
@@ -1160,9 +1199,7 @@ function detectarLoginGoogle(){
  function tratar(url){
   if(url&&url.indexOf('financasdocasal://notificacoes')===0){
    abrirNotificacoesAoEntrar=true;
-   if(document.getElementById('app').style.display==='block'||
-      document.getElementById('notificacoesCard').style.display==='block')
-    abrirNotificacoes();
+   if(sessao)abrirNotificacoes();
    return;
   }
   if(!url||url.indexOf('financasdocasal://auth')!==0)return;
@@ -1273,10 +1310,363 @@ function desfazerVinculo(){
   });
  }).catch(function(e){alert('Erro ao desfazer o vínculo: '+e.message);});
 }
-function mostrar(){document.getElementById('login').style.display='none';document.getElementById('app').style.display='block';
-document.getElementById('bottomBar').style.display='block';document.getElementById('btnNotificacoes').style.display='block';
+function mostrar(){document.getElementById('login').style.display='none';
+document.getElementById('btnNotificacoes').style.display='block';
 document.getElementById('mes').value=new Date().toISOString().substring(0,7);carregarConfig();carregar();
-carregarNotificacoes();registrarPush();if(abrirNotificacoesAoEntrar)abrirNotificacoes();}
+carregarNotificacoes();registrarPush();
+if(abrirNotificacoesAoEntrar)abrirNotificacoes();else voltarEscolha();}
+// ===== Life Management: tela de escolha + Gestão de Planos =====
+var telaAtual='escolha',telaAnterior='escolha';
+var METAS=[],TAREFAS=[],planosAno=new Date().getFullYear();
+var metasExpandidas={},editandoMetaId=null,editandoTarefa=null;
+function esconderTelas(){
+ ['escolha','planos','app','notificacoesCard'].forEach(function(id){
+  document.getElementById(id).style.display='none';});
+ document.getElementById('bottomBar').style.display='none';
+}
+function voltarEscolha(){
+ telaAtual='escolha';esconderTelas();
+ document.getElementById('escolha').style.display='block';
+ window.scrollTo({top:0,behavior:'smooth'});
+}
+function abrirFinanceira(){
+ telaAtual='financeira';esconderTelas();
+ document.getElementById('app').style.display='block';
+ document.getElementById('bottomBar').style.display='block';
+ carregarConfig();carregar();
+ window.scrollTo({top:0,behavior:'smooth'});
+}
+function abrirPlanos(){
+ telaAtual='planos';esconderTelas();
+ document.getElementById('planos').style.display='block';
+ preencherAnosPlanos();carregarPlanos();
+ window.scrollTo({top:0,behavior:'smooth'});
+}
+function preencherAnosPlanos(){
+ var sel=document.getElementById('planosAno'),atual=new Date().getFullYear(),anos=[];
+ for(var a=atual-2;a<=atual+3;a++)anos.push(a);
+ if(anos.indexOf(planosAno)<0)anos.push(planosAno);
+ anos.sort(function(x,y){return x-y;});
+ sel.innerHTML=anos.map(function(a){
+  return '<option value="'+a+'"'+(a===planosAno?' selected':'')+'>Ano '+a+'</option>';}).join('');
+ sel.value=String(planosAno);
+}
+function mudarAnoPlanos(){
+ planosAno=parseInt(document.getElementById('planosAno').value,10)||new Date().getFullYear();
+ fecharFormMeta();carregarPlanos();
+}
+function tarefasDaMeta(metaId){
+ return TAREFAS.filter(function(t){return t.meta_id===metaId;});
+}
+function pctMeta(meta){
+ var ts=tarefasDaMeta(meta.id);
+ if(!ts.length)return 0;
+ return Math.round(100*ts.filter(function(t){return t.concluida;}).length/ts.length);
+}
+function pctAno(){
+ if(!METAS.length)return 0;
+ var soma=METAS.reduce(function(acc,m){return acc+pctMeta(m);},0);
+ return Math.round(soma/METAS.length);
+}
+function pctPessoa(membroId){
+ var ts=TAREFAS.filter(function(t){return t.responsavel_membro_id===membroId;});
+ var feitas=ts.filter(function(t){return t.concluida;}).length;
+ return {pct:ts.length?Math.round(100*feitas/ts.length):0,feitas:feitas,total:ts.length};
+}
+function membroPlano(id){
+ return MEMBROS.filter(function(m){return m.id===id;})[0]||null;
+}
+function nomeResponsavel(id){
+ var m=membroPlano(id);
+ if(!m)return 'Sem responsável';
+ return nomeExib(m.nome);
+}
+function meuMembroId(){
+ var eu=MEMBROS.filter(function(m){return sessao&&sessao.user&&m.user_id===sessao.user.id;})[0];
+ return eu?eu.id:null;
+}
+function notificarPlano(titulo,corpoFn,dados){
+ return contextoNotificacao().then(function(ctx){
+  return criarNotificacao('plano',titulo,corpoFn(ctx.autorNome),dados||{},ctx);
+ }).catch(function(){return null;});
+}
+function carregarPlanos(silencioso){
+ if(!sessao)return Promise.resolve();
+ return garantirMembrosNotificacao().then(function(){
+  return sbFetch('/rest/v1/metas?select=*&ano=eq.'+planosAno+'&order=criado_em.asc');
+ }).then(function(ms){
+  METAS=ms||[];
+  if(!METAS.length){TAREFAS=[];renderPlanos();return null;}
+  var ids=METAS.map(function(m){return m.id;}).join(',');
+  return sbFetch('/rest/v1/tarefas?select=*&meta_id=in.('+ids+')&order=criado_em.asc')
+   .then(function(ts){TAREFAS=ts||[];renderPlanos();});
+ }).catch(function(e){
+  if(window.console&&console.warn)console.warn('Erro ao carregar planos.',e);
+  if(!silencioso)document.getElementById('listaMetas').innerHTML=
+   '<div class="card"><p class="small">Não foi possível carregar as metas. Confira a internet e tente de novo.</p></div>';
+ });
+}
+function opcoesResponsavel(selecionadoId){
+ return MEMBROS.slice(0,2).map(function(m){
+  return '<option value="'+escHtml(m.id)+'"'+(m.id===selecionadoId?' selected':'')+'>'+
+   escHtml(nomeExib(m.nome))+'</option>';}).join('');
+}
+function datasTarefaTexto(t){
+ if(t.data_inicio&&t.data_conclusao)
+  return 'Previsto: '+dataTexto(t.data_inicio)+' → '+dataTexto(t.data_conclusao);
+ if(t.data_inicio)return 'Início previsto: '+dataTexto(t.data_inicio);
+ if(t.data_conclusao)return 'Conclusão prevista: '+dataTexto(t.data_conclusao);
+ return 'Sem datas previstas';
+}
+function renderPlanos(){
+ var pct=pctAno();
+ document.getElementById('planosHeroLbl').textContent='Conclusão de '+planosAno;
+ document.getElementById('planosHeroVal').textContent=pct+'%';
+ document.getElementById('planosHeroBar').style.width=pct+'%';
+ var totalT=TAREFAS.length;
+ var feitasT=TAREFAS.filter(function(t){return t.concluida;}).length;
+ document.getElementById('planosHeroTxt').textContent=METAS.length
+  ?METAS.length+(METAS.length===1?' meta':' metas')+' · '+feitasT+' de '+totalT+
+   (totalT===1?' tarefa concluída':' tarefas concluídas')
+  :'Nenhuma meta em '+planosAno+'. Inclua a primeira meta do ano.';
+ document.getElementById('planosPessoas').innerHTML=MEMBROS.slice(0,2).map(function(m,i){
+  var r=pctPessoa(m.id);
+  return '<div class="person '+(i===0?'a':'b')+'" style="background:'+escHtml(m.cor||(i===0?CFG.cor_a:CFG.cor_b))+'">'+
+   '<div class="name">'+escHtml(nomeExib(m.nome))+'</div>'+
+   '<div class="amt">'+r.pct+'%</div>'+
+   '<div class="small">'+(r.total?r.feitas+' de '+r.total+' tarefas do ano concluídas':'sem tarefas neste ano')+'</div></div>';
+ }).join('');
+ var lista=document.getElementById('listaMetas');
+ if(!METAS.length){
+  lista.innerHTML='<div class="card"><p class="small">Nenhuma meta para '+planosAno+
+   ' ainda. Toque em “＋ Incluir meta” para começar.</p></div>';
+  return;
+ }
+ lista.innerHTML=METAS.map(function(meta){
+  var ts=tarefasDaMeta(meta.id),pm=pctMeta(meta);
+  var feitas=ts.filter(function(t){return t.concluida;}).length;
+  var expandida=!!metasExpandidas[meta.id];
+  var tarefasHtml=ts.length?ts.map(function(t){
+   var resp=membroPlano(t.responsavel_membro_id);
+   return '<div class="tarefaItem">'+
+    '<label class="checkTarefa"><input type="checkbox" '+(t.concluida?'checked ':'')+
+     'aria-label="Tarefa concluída" onchange="alternarTarefa(\''+escHtml(t.id)+'\',this.checked)"></label>'+
+    '<div style="flex:1;min-width:0"><div'+(t.concluida?' class="tarefaFeita"':'')+'>'+escHtml(t.descricao)+'</div>'+
+    '<div class="small"><span class="dot" style="background:'+escHtml(resp&&resp.cor?resp.cor:'#999')+'"></span>'+
+     'Responsável: '+escHtml(nomeResponsavel(t.responsavel_membro_id))+' · '+escHtml(datasTarefaTexto(t))+'</div></div>'+
+    '<button type="button" class="iconbtn" aria-label="Editar tarefa" onclick="editarTarefa(\''+escHtml(t.id)+'\')">✏️</button>'+
+    '<button type="button" class="iconbtn" aria-label="Excluir tarefa" onclick="excluirTarefa(\''+escHtml(t.id)+'\')">🗑</button>'+
+    '</div>';
+  }).join(''):'<p class="small">Nenhuma tarefa nesta meta ainda.</p>';
+  return '<div class="card">'+
+   '<div style="display:flex;justify-content:space-between;gap:10px;align-items:flex-start">'+
+   '<div style="min-width:0"><b>'+escHtml(meta.titulo)+'</b>'+
+   '<div class="small">'+feitas+' de '+ts.length+(ts.length===1?' tarefa concluída':' tarefas concluídas')+'</div></div>'+
+   '<div class="pctBig">'+pm+'%</div></div>'+
+   '<div class="progress"><div style="width:'+pm+'%"></div></div>'+
+   '<div class="row" style="margin-top:8px">'+
+   '<button type="button" class="sec" id="metaBtn-'+escHtml(meta.id)+'" onclick="alternarMeta(\''+escHtml(meta.id)+'\')">'+
+    (expandida?'Ocultar tarefas':'Ver tarefas ('+ts.length+')')+'</button>'+
+   '<button type="button" class="sec" style="flex:0 0 auto;width:auto" aria-label="Editar meta" onclick="editarMeta(\''+escHtml(meta.id)+'\')">✏️</button>'+
+   '<button type="button" class="sec" style="flex:0 0 auto;width:auto" aria-label="Excluir meta" onclick="excluirMeta(\''+escHtml(meta.id)+'\')">🗑</button>'+
+   '</div>'+
+   '<div id="metaDetalhe-'+escHtml(meta.id)+'" style="display:'+(expandida?'block':'none')+'">'+
+   tarefasHtml+
+   '<div class="card" style="box-shadow:none;border:1px solid var(--line);margin:12px 0 0">'+
+   '<b id="tarefaFormTitulo-'+escHtml(meta.id)+'">Nova tarefa</b>'+
+   '<input id="tarefaDescricao-'+escHtml(meta.id)+'" placeholder="Descrição da tarefa">'+
+   '<div class="small">Responsável</div>'+
+   '<select id="tarefaResponsavel-'+escHtml(meta.id)+'">'+opcoesResponsavel(meuMembroId())+'</select>'+
+   '<div class="row"><div><div class="small">Início previsto</div>'+
+   '<input type="date" id="tarefaInicio-'+escHtml(meta.id)+'"></div>'+
+   '<div><div class="small">Conclusão prevista</div>'+
+   '<input type="date" id="tarefaConclusao-'+escHtml(meta.id)+'"></div></div>'+
+   '<div class="row"><button type="button" class="sec" id="tarefaCancelar-'+escHtml(meta.id)+
+    '" style="display:none" onclick="cancelarEdicaoTarefa(\''+escHtml(meta.id)+'\')">Cancelar</button>'+
+   '<button type="button" id="tarefaSalvar-'+escHtml(meta.id)+'" onclick="salvarTarefa(\''+escHtml(meta.id)+'\')">Incluir tarefa</button></div>'+
+   '</div></div></div>';
+ }).join('');
+ if(editandoTarefa)preencherFormTarefaEditando();
+}
+function alternarMeta(metaId){
+ metasExpandidas[metaId]=!metasExpandidas[metaId];
+ var detalhe=document.getElementById('metaDetalhe-'+metaId);
+ var btn=document.getElementById('metaBtn-'+metaId);
+ if(detalhe)detalhe.style.display=metasExpandidas[metaId]?'block':'none';
+ if(btn)btn.textContent=metasExpandidas[metaId]
+  ?'Ocultar tarefas':'Ver tarefas ('+tarefasDaMeta(metaId).length+')';
+}
+function abrirFormMeta(){
+ editandoMetaId=null;
+ document.getElementById('metaFormTitulo').textContent='Nova meta';
+ document.getElementById('metaTitulo').value='';
+ document.getElementById('metaAno').value=planosAno;
+ var card=document.getElementById('metaFormCard');
+ card.style.display='block';card.scrollIntoView({behavior:'smooth'});
+ document.getElementById('metaTitulo').focus();
+}
+function editarMeta(metaId){
+ var meta=METAS.filter(function(m){return m.id===metaId;})[0];
+ if(!meta)return;
+ editandoMetaId=metaId;
+ document.getElementById('metaFormTitulo').textContent='Editar meta';
+ document.getElementById('metaTitulo').value=meta.titulo;
+ document.getElementById('metaAno').value=meta.ano;
+ var card=document.getElementById('metaFormCard');
+ card.style.display='block';card.scrollIntoView({behavior:'smooth'});
+}
+function fecharFormMeta(){
+ editandoMetaId=null;
+ document.getElementById('metaFormCard').style.display='none';
+}
+function salvarMeta(){
+ var titulo=document.getElementById('metaTitulo').value.trim();
+ if(!titulo){alert('Digite o título da meta.');document.getElementById('metaTitulo').focus();return;}
+ var ano=parseInt(document.getElementById('metaAno').value,10);
+ if(!ano||ano<2000||ano>2100)ano=planosAno;
+ var editando=editandoMetaId;
+ var payload={casal_id:CASAL,ano:ano,titulo:titulo,atualizado_em:new Date().toISOString()};
+ if(!editando)payload.criado_por_membro_id=meuMembroId();
+ var req=editando
+  ?sbFetch('/rest/v1/metas?id=eq.'+encodeURIComponent(editando),
+    {method:'PATCH',headers:{'Prefer':'return=representation'},body:JSON.stringify(payload)})
+  :sbFetch('/rest/v1/metas',
+    {method:'POST',headers:{'Prefer':'return=representation'},body:JSON.stringify(payload)});
+ req.then(function(rs){
+  var meta=rs&&rs[0];
+  fecharFormMeta();
+  planosAno=ano;preencherAnosPlanos();
+  if(meta)metasExpandidas[meta.id]=true;
+  return carregarPlanos().then(function(){
+   if(!editando)notificarPlano('Nova meta',function(autor){
+    return autor+' incluiu a meta "'+titulo+'" para '+ano+'.';
+   },{meta_id:meta?meta.id:null,ano:ano});
+  });
+ }).catch(function(e){alert('Erro ao salvar a meta: '+e.message);});
+}
+function excluirMeta(metaId){
+ var meta=METAS.filter(function(m){return m.id===metaId;})[0];
+ if(!meta)return;
+ var n=tarefasDaMeta(metaId).length;
+ if(!confirm('Excluir a meta "'+meta.titulo+'"'+(n?' e suas '+n+' tarefa(s)':'')+'?'))return;
+ sbFetch('/rest/v1/metas?id=eq.'+encodeURIComponent(metaId),
+  {method:'DELETE',headers:{'Prefer':'return=minimal'}})
+ .then(function(){
+  delete metasExpandidas[metaId];
+  if(editandoTarefa&&editandoTarefa.metaId===metaId)editandoTarefa=null;
+  return carregarPlanos();
+ }).then(function(){
+  notificarPlano('Meta excluída',function(autor){
+   return autor+' excluiu a meta "'+meta.titulo+'" de '+meta.ano+'.';
+  },{ano:meta.ano});
+ }).catch(function(e){alert('Erro ao excluir a meta: '+e.message);});
+}
+function preencherFormTarefaEditando(){
+ if(!editandoTarefa)return;
+ var t=TAREFAS.filter(function(x){return x.id===editandoTarefa.id;})[0];
+ if(!t)return;
+ var metaId=t.meta_id;
+ var desc=document.getElementById('tarefaDescricao-'+metaId);
+ if(!desc)return;
+ desc.value=t.descricao||'';
+ document.getElementById('tarefaResponsavel-'+metaId).value=t.responsavel_membro_id||'';
+ document.getElementById('tarefaInicio-'+metaId).value=t.data_inicio||'';
+ document.getElementById('tarefaConclusao-'+metaId).value=t.data_conclusao||'';
+ document.getElementById('tarefaFormTitulo-'+metaId).textContent='Editar tarefa';
+ document.getElementById('tarefaSalvar-'+metaId).textContent='Salvar tarefa';
+ document.getElementById('tarefaCancelar-'+metaId).style.display='block';
+}
+function editarTarefa(tarefaId){
+ var t=TAREFAS.filter(function(x){return x.id===tarefaId;})[0];
+ if(!t)return;
+ editandoTarefa={id:t.id,metaId:t.meta_id};
+ metasExpandidas[t.meta_id]=true;
+ renderPlanos();
+ var desc=document.getElementById('tarefaDescricao-'+t.meta_id);
+ if(desc){desc.scrollIntoView({behavior:'smooth',block:'center'});desc.focus();}
+}
+function cancelarEdicaoTarefa(metaId){
+ editandoTarefa=null;
+ var desc=document.getElementById('tarefaDescricao-'+metaId);
+ if(desc)desc.value='';
+ var ini=document.getElementById('tarefaInicio-'+metaId);if(ini)ini.value='';
+ var fim=document.getElementById('tarefaConclusao-'+metaId);if(fim)fim.value='';
+ var resp=document.getElementById('tarefaResponsavel-'+metaId);
+ if(resp)resp.value=meuMembroId()||'';
+ var tit=document.getElementById('tarefaFormTitulo-'+metaId);
+ if(tit)tit.textContent='Nova tarefa';
+ var btn=document.getElementById('tarefaSalvar-'+metaId);
+ if(btn)btn.textContent='Incluir tarefa';
+ var canc=document.getElementById('tarefaCancelar-'+metaId);
+ if(canc)canc.style.display='none';
+}
+function salvarTarefa(metaId){
+ var descricao=document.getElementById('tarefaDescricao-'+metaId).value.trim();
+ if(!descricao){
+  alert('Digite a descrição da tarefa.');
+  document.getElementById('tarefaDescricao-'+metaId).focus();return;
+ }
+ var inicio=document.getElementById('tarefaInicio-'+metaId).value||null;
+ var conclusao=document.getElementById('tarefaConclusao-'+metaId).value||null;
+ if(inicio&&conclusao&&conclusao<inicio){
+  alert('A conclusão prevista não pode ser antes do início previsto.');return;
+ }
+ var responsavel=document.getElementById('tarefaResponsavel-'+metaId).value||null;
+ var editando=editandoTarefa&&editandoTarefa.metaId===metaId?editandoTarefa.id:null;
+ var payload={casal_id:CASAL,meta_id:metaId,descricao:descricao,
+  responsavel_membro_id:responsavel,data_inicio:inicio,data_conclusao:conclusao,
+  atualizado_em:new Date().toISOString()};
+ var req=editando
+  ?sbFetch('/rest/v1/tarefas?id=eq.'+encodeURIComponent(editando),
+    {method:'PATCH',headers:{'Prefer':'return=representation'},body:JSON.stringify(payload)})
+  :sbFetch('/rest/v1/tarefas',
+    {method:'POST',headers:{'Prefer':'return=representation'},body:JSON.stringify(payload)});
+ req.then(function(rs){
+  var tarefa=rs&&rs[0];
+  editandoTarefa=null;
+  metasExpandidas[metaId]=true;
+  return carregarPlanos().then(function(){
+   if(!editando){
+    var meta=METAS.filter(function(m){return m.id===metaId;})[0];
+    notificarPlano('Nova tarefa',function(autor){
+     return autor+' incluiu a tarefa "'+descricao+'" na meta "'+(meta?meta.titulo:'')+
+      '" (responsável: '+nomeResponsavel(responsavel)+').';
+    },{meta_id:metaId,tarefa_id:tarefa?tarefa.id:null});
+   }
+  });
+ }).catch(function(e){alert('Erro ao salvar a tarefa: '+e.message);});
+}
+function alternarTarefa(tarefaId,concluida){
+ var t=TAREFAS.filter(function(x){return x.id===tarefaId;})[0];
+ var agora=new Date().toISOString();
+ sbFetch('/rest/v1/tarefas?id=eq.'+encodeURIComponent(tarefaId),
+  {method:'PATCH',headers:{'Prefer':'return=representation'},
+   body:JSON.stringify({concluida:!!concluida,
+    concluida_em:concluida?agora:null,atualizado_em:agora})})
+ .then(function(){
+  if(t){t.concluida=!!concluida;t.concluida_em=concluida?agora:null;}
+  renderPlanos();
+  if(concluida&&t){
+   var meta=METAS.filter(function(m){return m.id===t.meta_id;})[0];
+   notificarPlano('Tarefa concluída',function(autor){
+    return autor+' concluiu a tarefa "'+t.descricao+'" da meta "'+(meta?meta.titulo:'')+'".';
+   },{meta_id:t.meta_id,tarefa_id:t.id});
+  }
+ }).catch(function(e){
+  alert('Erro ao atualizar a tarefa: '+e.message);carregarPlanos();
+ });
+}
+function excluirTarefa(tarefaId){
+ var t=TAREFAS.filter(function(x){return x.id===tarefaId;})[0];
+ if(!t)return;
+ if(!confirm('Excluir a tarefa "'+t.descricao+'"?'))return;
+ sbFetch('/rest/v1/tarefas?id=eq.'+encodeURIComponent(tarefaId),
+  {method:'DELETE',headers:{'Prefer':'return=minimal'}})
+ .then(function(){
+  if(editandoTarefa&&editandoTarefa.id===tarefaId)editandoTarefa=null;
+  return carregarPlanos();
+ }).catch(function(e){alert('Erro ao excluir a tarefa: '+e.message);});
+}
 function carregar(){api('listar',{mes:document.getElementById('mes').value}).then(render);}
 function toggleForm(){cancelarEdicao();document.getElementById('quem').value=usuario;document.getElementById('data').value=new Date().toISOString().substring(0,10);var f=document.getElementById('formCard');f.style.display=f.style.display==='block'?'none':'block';if(f.style.display==='block')f.scrollIntoView({behavior:'smooth'});}
 var CATS_BASE=['Mercado','Casa','Contas','Transporte','Saúde','Lazer','Samuel','Salário','Outros'];

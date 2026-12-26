@@ -334,3 +334,59 @@ begin
 end $$;
 revoke all on function public.desfazer_vinculo() from public, anon;
 grant execute on function public.desfazer_vinculo() to authenticated;
+-- Life Management: Gestão de Planos (metas do ano + tarefas)
+create table if not exists public.metas (
+  id uuid primary key default gen_random_uuid(),
+  casal_id uuid not null references public.casais(id) on delete cascade,
+  ano int not null,
+  titulo text not null,
+  criado_por_membro_id uuid references public.membros(id) on delete set null,
+  criado_em timestamptz not null default now(),
+  atualizado_em timestamptz not null default now()
+);
+create index if not exists metas_casal_ano on public.metas (casal_id, ano);
+
+create table if not exists public.tarefas (
+  id uuid primary key default gen_random_uuid(),
+  casal_id uuid not null references public.casais(id) on delete cascade,
+  meta_id uuid not null references public.metas(id) on delete cascade,
+  descricao text not null,
+  responsavel_membro_id uuid references public.membros(id) on delete set null,
+  data_inicio date,
+  data_conclusao date,
+  concluida boolean not null default false,
+  concluida_em timestamptz,
+  criado_em timestamptz not null default now(),
+  atualizado_em timestamptz not null default now(),
+  check (data_inicio is null or data_conclusao is null or data_conclusao >= data_inicio)
+);
+create index if not exists tarefas_meta on public.tarefas (meta_id);
+create index if not exists tarefas_casal on public.tarefas (casal_id);
+
+alter table public.metas enable row level security;
+alter table public.tarefas enable row level security;
+revoke all on public.metas, public.tarefas from anon, authenticated;
+grant select, insert, update, delete on public.metas, public.tarefas to authenticated;
+
+drop policy if exists "metas do meu casal" on public.metas;
+create policy "metas do meu casal" on public.metas
+  for all using (casal_id = public.meu_casal())
+  with check (casal_id = public.meu_casal());
+
+drop policy if exists "tarefas do meu casal" on public.tarefas;
+create policy "tarefas do meu casal" on public.tarefas
+  for all using (casal_id = public.meu_casal()
+                 and exists (select 1 from public.metas m
+                              where m.id = tarefas.meta_id and m.casal_id = tarefas.casal_id))
+  with check (casal_id = public.meu_casal()
+              and exists (select 1 from public.metas m
+                           where m.id = tarefas.meta_id and m.casal_id = tarefas.casal_id));
+
+-- Notificações de planos ao parceiro (mesmo sino/push)
+alter table public.notificacoes drop constraint if exists notificacoes_tipo_check;
+alter table public.notificacoes add constraint notificacoes_tipo_check
+  check (tipo in ('novo_lancamento','alteracao_lancamento','exclusao_lancamento',
+                  'alteracao_configuracao','separacao','plano'));
+
+-- desfazer_vinculo() tambem copia metas/tarefas para o novo casal de quem sai
+-- (mapa temporario de ids de metas; responsavel remapeado eu/outro).
