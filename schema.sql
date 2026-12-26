@@ -390,3 +390,18 @@ alter table public.notificacoes add constraint notificacoes_tipo_check
 
 -- desfazer_vinculo() tambem copia metas/tarefas para o novo casal de quem sai
 -- (mapa temporario de ids de metas; responsavel remapeado eu/outro).
+
+-- Ajustes Planos (26/12/2026): escopo individual/do casal, dono e área da meta.
+-- Metas antigas ficam 'casal' sem área. Área é texto livre (criável no app:
+-- Pessoal, Saúde, Educação, Espiritual + outras). Já aplicado no Supabase.
+alter table public.metas add column if not exists escopo text not null default 'casal';
+alter table public.metas add column if not exists dono_membro_id uuid references public.membros(id) on delete set null;
+alter table public.metas add column if not exists area text;
+alter table public.metas drop constraint if exists metas_escopo_check;
+alter table public.metas add constraint metas_escopo_check check (escopo in ('individual','casal'));
+alter table public.metas drop constraint if exists metas_individual_dono_check;
+alter table public.metas add constraint metas_individual_dono_check
+  check (escopo = 'casal' or dono_membro_id is not null);
+create index if not exists metas_casal_area on public.metas (casal_id, area);
+-- desfazer_vinculo(): a cópia de metas também leva escopo/área e remapeia
+-- dono_membro_id (eu -> eu_novo, outro -> outro_ph; individual sem dono -> eu_novo).

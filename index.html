@@ -78,6 +78,14 @@ button.sairConta{background:#fee2e2;color:#991b1b}
 .checkTarefa{flex:0 0 auto;padding-top:2px}
 .checkTarefa input{width:24px;height:24px;margin:0;accent-color:var(--green2)}
 .tarefaFeita{text-decoration:line-through;color:var(--muted)}
+.metaTitulo{cursor:pointer;min-width:0}
+.metaTitulo b{font-size:17px}
+.metaSeta{color:var(--muted);font-weight:800}
+.pctMetaTxt{font-weight:800;color:var(--green);margin-top:6px}
+@media(prefers-color-scheme:dark){.pctMetaTxt{color:#8fd8ab}}
+.chipMeta{display:inline-block;background:var(--line);color:var(--ink);border-radius:999px;padding:2px 9px;font-size:12px;font-weight:700;margin:4px 4px 0 0}
+#planosPessoas .person{cursor:pointer}
+#planosPessoas .person.sel{outline:3px solid var(--ink);outline-offset:2px}
 @media(min-width:900px){
  .wrap{max-width:1100px;padding:28px 32px 120px}
  h1{font-size:34px}.sub{font-size:16px}
@@ -170,9 +178,18 @@ button.sairConta{background:#fee2e2;color:#991b1b}
 <div class="progress" style="background:rgba(255,255,255,.25)"><div id="planosHeroBar" style="width:0%;background:#fff"></div></div>
 <div id="planosHeroTxt" style="margin-top:8px"></div></div>
 <div class="people" id="planosPessoas"></div>
+<div class="row" style="margin-top:10px"><select id="filtroAreaPlanos" aria-label="Filtrar metas por área" onchange="mudarFiltroAreaPlanos()"></select></div>
+<div class="small" id="filtroPessoaTxt" style="margin-top:4px"></div>
 <div class="card" id="metaFormCard" style="display:none"><b id="metaFormTitulo">Nova meta</b>
 <input id="metaTitulo" placeholder="Meta do ano (ex.: Viajar em família)" onkeydown="if(event.key==='Enter')salvarMeta()">
 <div class="small">Ano da meta</div><input id="metaAno" type="number" min="2000" max="2100" step="1">
+<div class="small">Meta individual ou do casal?</div>
+<select id="metaEscopo" onchange="mudarEscopoMeta()"><option value="casal">Do casal</option><option value="individual">Individual</option></select>
+<div id="metaDonoWrap" style="display:none"><div class="small">Meta individual de quem?</div>
+<select id="metaDono"></select></div>
+<div class="small">Área da meta</div>
+<select id="metaArea" onchange="mudarAreaMeta()"></select>
+<input id="metaAreaNova" placeholder="Nome da nova área" style="display:none">
 <div class="row"><button class="sec" onclick="fecharFormMeta()">Cancelar</button>
 <button onclick="salvarMeta()">Salvar meta</button></div></div>
 <div id="listaMetas"><p class="small">Carregando…</p></div>
@@ -1319,6 +1336,8 @@ if(abrirNotificacoesAoEntrar)abrirNotificacoes();else voltarEscolha();}
 var telaAtual='escolha',telaAnterior='escolha';
 var METAS=[],TAREFAS=[],planosAno=new Date().getFullYear();
 var metasExpandidas={},editandoMetaId=null,editandoTarefa=null;
+var filtroPessoaId=null,filtroAreaPlanos='',AREAS_CUSTOM=[];
+var AREAS_PADRAO=['Pessoal','Saúde','Educação','Espiritual'];
 function esconderTelas(){
  ['escolha','planos','app','notificacoesCard'].forEach(function(id){
   document.getElementById(id).style.display='none';});
@@ -1393,8 +1412,13 @@ function notificarPlano(titulo,corpoFn,dados){
 function carregarPlanos(silencioso){
  if(!sessao)return Promise.resolve();
  return garantirMembrosNotificacao().then(function(){
-  return sbFetch('/rest/v1/metas?select=*&ano=eq.'+planosAno+'&order=criado_em.asc');
- }).then(function(ms){
+  return Promise.all([
+   sbFetch('/rest/v1/metas?select=*&ano=eq.'+planosAno+'&order=criado_em.asc'),
+   sbFetch('/rest/v1/metas?select=area&area=not.is.null').catch(function(){return [];})
+  ]);
+ }).then(function(rs){
+  var ms=rs[0];
+  AREAS_CUSTOM=(rs[1]||[]).map(function(r){return r.area;}).filter(Boolean);
   METAS=ms||[];
   if(!METAS.length){TAREFAS=[];renderPlanos();return null;}
   var ids=METAS.map(function(m){return m.id;}).join(',');
@@ -1418,6 +1442,32 @@ function datasTarefaTexto(t){
  if(t.data_conclusao)return 'Conclusão prevista: '+dataTexto(t.data_conclusao);
  return 'Sem datas previstas';
 }
+function areasConhecidas(){
+ var out=AREAS_PADRAO.slice();
+ AREAS_CUSTOM.concat(METAS.map(function(m){return m.area;})).forEach(function(a){
+  if(a&&out.indexOf(a)<0)out.push(a);});
+ return out;
+}
+function donoMetaId(meta){
+ return meta.dono_membro_id||meta.criado_por_membro_id||null;
+}
+function metaPassaFiltro(meta){
+ if(filtroPessoaId){
+  var doCasal=!meta.escopo||meta.escopo==='casal';
+  if(!doCasal&&donoMetaId(meta)!==filtroPessoaId)return false;
+ }
+ if(filtroAreaPlanos==='__sem__'){if(meta.area)return false;}
+ else if(filtroAreaPlanos&&meta.area!==filtroAreaPlanos)return false;
+ return true;
+}
+function filtrarPessoaPlanos(membroId){
+ filtroPessoaId=(filtroPessoaId===membroId)?null:membroId;
+ renderPlanos();
+}
+function mudarFiltroAreaPlanos(){
+ filtroAreaPlanos=document.getElementById('filtroAreaPlanos').value;
+ renderPlanos();
+}
 function renderPlanos(){
  var pct=pctAno();
  document.getElementById('planosHeroLbl').textContent='Conclusão de '+planosAno;
@@ -1430,19 +1480,42 @@ function renderPlanos(){
    (totalT===1?' tarefa concluída':' tarefas concluídas')
   :'Nenhuma meta em '+planosAno+'. Inclua a primeira meta do ano.';
  document.getElementById('planosPessoas').innerHTML=MEMBROS.slice(0,2).map(function(m,i){
-  var r=pctPessoa(m.id);
-  return '<div class="person '+(i===0?'a':'b')+'" style="background:'+escHtml(m.cor||(i===0?CFG.cor_a:CFG.cor_b))+'">'+
+  var r=pctPessoa(m.id),sel=filtroPessoaId===m.id;
+  return '<div class="person '+(i===0?'a':'b')+(sel?' sel':'')+'" role="button" tabindex="0" '+
+   'aria-pressed="'+(sel?'true':'false')+'" aria-label="Filtrar metas de '+escHtml(nomeExib(m.nome))+'" '+
+   'onclick="filtrarPessoaPlanos(\''+escHtml(m.id)+'\')" '+
+   'style="background:'+escHtml(m.cor||(i===0?CFG.cor_a:CFG.cor_b))+'">'+
    '<div class="name">'+escHtml(nomeExib(m.nome))+'</div>'+
    '<div class="amt">'+r.pct+'%</div>'+
-   '<div class="small">'+(r.total?r.feitas+' de '+r.total+' tarefas do ano concluídas':'sem tarefas neste ano')+'</div></div>';
+   '<div class="small">'+(r.total?r.feitas+' de '+r.total+' tarefas do ano concluídas':'sem tarefas neste ano')+'</div>'+
+   '<div class="small">'+(sel?'Mostrando metas desta pessoa e do casal · toque de novo para ver todas':'Toque para filtrar as metas')+'</div></div>';
  }).join('');
+ var areasAno=[];
+ METAS.forEach(function(m){if(m.area&&areasAno.indexOf(m.area)<0)areasAno.push(m.area);});
+ areasAno.sort();
+ var temSemArea=METAS.some(function(m){return !m.area;});
+ if(filtroAreaPlanos&&filtroAreaPlanos!=='__sem__'&&areasAno.indexOf(filtroAreaPlanos)<0)filtroAreaPlanos='';
+ if(filtroAreaPlanos==='__sem__'&&!temSemArea)filtroAreaPlanos='';
+ document.getElementById('filtroAreaPlanos').innerHTML=
+  '<option value="">Todas as áreas</option>'+
+  areasAno.map(function(a){return '<option value="'+escHtml(a)+'"'+(a===filtroAreaPlanos?' selected':'')+'>'+escHtml(a)+'</option>';}).join('')+
+  (temSemArea?'<option value="__sem__"'+(filtroAreaPlanos==='__sem__'?' selected':'')+'>Sem área</option>':'');
+ var pessoaFiltro=filtroPessoaId?membroPlano(filtroPessoaId):null;
+ document.getElementById('filtroPessoaTxt').textContent=pessoaFiltro
+  ?'Filtro ativo: metas de '+nomeExib(pessoaFiltro.nome)+' e do casal. Toque no card de novo para mostrar todas.':'';
  var lista=document.getElementById('listaMetas');
  if(!METAS.length){
   lista.innerHTML='<div class="card"><p class="small">Nenhuma meta para '+planosAno+
    ' ainda. Toque em “＋ Incluir meta” para começar.</p></div>';
   return;
  }
- lista.innerHTML=METAS.map(function(meta){
+ var metasVisiveis=METAS.filter(metaPassaFiltro);
+ if(!metasVisiveis.length){
+  lista.innerHTML='<div class="card"><p class="small">Nenhuma meta com esse filtro em '+planosAno+
+   '. Toque no card da pessoa de novo ou escolha “Todas as áreas” para ver todas.</p></div>';
+  return;
+ }
+ lista.innerHTML=metasVisiveis.map(function(meta){
   var ts=tarefasDaMeta(meta.id),pm=pctMeta(meta);
   var feitas=ts.filter(function(t){return t.concluida;}).length;
   var expandida=!!metasExpandidas[meta.id];
@@ -1458,18 +1531,23 @@ function renderPlanos(){
     '<button type="button" class="iconbtn" aria-label="Excluir tarefa" onclick="excluirTarefa(\''+escHtml(t.id)+'\')">🗑</button>'+
     '</div>';
   }).join(''):'<p class="small">Nenhuma tarefa nesta meta ainda.</p>';
+  var dono=meta.escopo==='individual'?membroPlano(donoMetaId(meta)):null;
+  var escopoTxt=meta.escopo==='individual'
+   ?'Individual'+(dono?' · '+nomeExib(dono.nome):''):'Do casal';
   return '<div class="card">'+
    '<div style="display:flex;justify-content:space-between;gap:10px;align-items:flex-start">'+
-   '<div style="min-width:0"><b>'+escHtml(meta.titulo)+'</b>'+
-   '<div class="small">'+feitas+' de '+ts.length+(ts.length===1?' tarefa concluída':' tarefas concluídas')+'</div></div>'+
-   '<div class="pctBig">'+pm+'%</div></div>'+
+   '<div class="metaTitulo" role="button" tabindex="0" aria-expanded="'+(expandida?'true':'false')+'" '+
+    'aria-label="Ver ou ocultar as tarefas da meta" onclick="alternarMeta(\''+escHtml(meta.id)+'\')">'+
+   '<b><span class="metaSeta" id="metaSeta-'+escHtml(meta.id)+'">'+(expandida?'▾':'▸')+'</span> '+escHtml(meta.titulo)+'</b>'+
+   '<div><span class="chipMeta">'+escHtml(escopoTxt)+'</span>'+
+   (meta.area?'<span class="chipMeta">'+escHtml(meta.area)+'</span>':'')+'</div></div>'+
+   '<div style="display:flex;gap:6px;flex:0 0 auto">'+
+   '<button type="button" class="sec" style="width:auto;margin:0" aria-label="Editar meta" onclick="editarMeta(\''+escHtml(meta.id)+'\')">✏️</button>'+
+   '<button type="button" class="sec" style="width:auto;margin:0" aria-label="Excluir meta" onclick="excluirMeta(\''+escHtml(meta.id)+'\')">🗑</button>'+
+   '</div></div>'+
    '<div class="progress"><div style="width:'+pm+'%"></div></div>'+
-   '<div class="row" style="margin-top:8px">'+
-   '<button type="button" class="sec" id="metaBtn-'+escHtml(meta.id)+'" onclick="alternarMeta(\''+escHtml(meta.id)+'\')">'+
-    (expandida?'Ocultar tarefas':'Ver tarefas ('+ts.length+')')+'</button>'+
-   '<button type="button" class="sec" style="flex:0 0 auto;width:auto" aria-label="Editar meta" onclick="editarMeta(\''+escHtml(meta.id)+'\')">✏️</button>'+
-   '<button type="button" class="sec" style="flex:0 0 auto;width:auto" aria-label="Excluir meta" onclick="excluirMeta(\''+escHtml(meta.id)+'\')">🗑</button>'+
-   '</div>'+
+   '<div class="pctMetaTxt">'+pm+'% <span class="small" style="font-weight:400">· '+feitas+' de '+ts.length+
+    (ts.length===1?' tarefa concluída':' tarefas concluídas')+'</span></div>'+
    '<div id="metaDetalhe-'+escHtml(meta.id)+'" style="display:'+(expandida?'block':'none')+'">'+
    tarefasHtml+
    '<div class="card" style="box-shadow:none;border:1px solid var(--line);margin:12px 0 0">'+
@@ -1491,16 +1569,40 @@ function renderPlanos(){
 function alternarMeta(metaId){
  metasExpandidas[metaId]=!metasExpandidas[metaId];
  var detalhe=document.getElementById('metaDetalhe-'+metaId);
- var btn=document.getElementById('metaBtn-'+metaId);
+ var seta=document.getElementById('metaSeta-'+metaId);
  if(detalhe)detalhe.style.display=metasExpandidas[metaId]?'block':'none';
- if(btn)btn.textContent=metasExpandidas[metaId]
-  ?'Ocultar tarefas':'Ver tarefas ('+tarefasDaMeta(metaId).length+')';
+ if(seta)seta.textContent=metasExpandidas[metaId]?'▾':'▸';
+}
+function preencherFormMetaCampos(meta){
+ document.getElementById('metaEscopo').value=meta&&meta.escopo==='individual'?'individual':'casal';
+ document.getElementById('metaDono').innerHTML=opcoesResponsavel(
+  meta&&meta.escopo==='individual'?donoMetaId(meta):meuMembroId());
+ var area=meta?meta.area||'':'';
+ document.getElementById('metaArea').innerHTML=
+  '<option value="">Sem área</option>'+
+  areasConhecidas().map(function(a){
+   return '<option value="'+escHtml(a)+'"'+(a===area?' selected':'')+'>'+escHtml(a)+'</option>';}).join('')+
+  '<option value="__nova__">＋ Adicionar outra área…</option>';
+ document.getElementById('metaArea').value=area;
+ document.getElementById('metaAreaNova').value='';
+ mudarEscopoMeta();mudarAreaMeta();
+}
+function mudarEscopoMeta(){
+ document.getElementById('metaDonoWrap').style.display=
+  document.getElementById('metaEscopo').value==='individual'?'block':'none';
+}
+function mudarAreaMeta(){
+ var nova=document.getElementById('metaArea').value==='__nova__';
+ var inp=document.getElementById('metaAreaNova');
+ inp.style.display=nova?'block':'none';
+ if(nova)inp.focus();
 }
 function abrirFormMeta(){
  editandoMetaId=null;
  document.getElementById('metaFormTitulo').textContent='Nova meta';
  document.getElementById('metaTitulo').value='';
  document.getElementById('metaAno').value=planosAno;
+ preencherFormMetaCampos(null);
  var card=document.getElementById('metaFormCard');
  card.style.display='block';card.scrollIntoView({behavior:'smooth'});
  document.getElementById('metaTitulo').focus();
@@ -1512,6 +1614,7 @@ function editarMeta(metaId){
  document.getElementById('metaFormTitulo').textContent='Editar meta';
  document.getElementById('metaTitulo').value=meta.titulo;
  document.getElementById('metaAno').value=meta.ano;
+ preencherFormMetaCampos(meta);
  var card=document.getElementById('metaFormCard');
  card.style.display='block';card.scrollIntoView({behavior:'smooth'});
 }
@@ -1524,8 +1627,20 @@ function salvarMeta(){
  if(!titulo){alert('Digite o título da meta.');document.getElementById('metaTitulo').focus();return;}
  var ano=parseInt(document.getElementById('metaAno').value,10);
  if(!ano||ano<2000||ano>2100)ano=planosAno;
+ var escopo=document.getElementById('metaEscopo').value==='individual'?'individual':'casal';
+ var donoId=escopo==='individual'
+  ?(document.getElementById('metaDono').value||meuMembroId()):null;
+ if(escopo==='individual'&&!donoId){alert('Escolha de quem é a meta individual.');return;}
+ var areaSel=document.getElementById('metaArea').value;
+ var area=areaSel==='__nova__'
+  ?document.getElementById('metaAreaNova').value.trim():(areaSel||null);
+ if(areaSel==='__nova__'&&!area){
+  alert('Digite o nome da nova área.');
+  document.getElementById('metaAreaNova').focus();return;
+ }
  var editando=editandoMetaId;
- var payload={casal_id:CASAL,ano:ano,titulo:titulo,atualizado_em:new Date().toISOString()};
+ var payload={casal_id:CASAL,ano:ano,titulo:titulo,escopo:escopo,
+  dono_membro_id:donoId,area:area,atualizado_em:new Date().toISOString()};
  if(!editando)payload.criado_por_membro_id=meuMembroId();
  var req=editando
   ?sbFetch('/rest/v1/metas?id=eq.'+encodeURIComponent(editando),
@@ -1539,7 +1654,9 @@ function salvarMeta(){
   if(meta)metasExpandidas[meta.id]=true;
   return carregarPlanos().then(function(){
    if(!editando)notificarPlano('Nova meta',function(autor){
-    return autor+' incluiu a meta "'+titulo+'" para '+ano+'.';
+    return autor+' incluiu a meta "'+titulo+'" para '+ano+
+     (escopo==='individual'?' (individual)':' (do casal)')+
+     (area?' na área '+area:'')+'.';
    },{meta_id:meta?meta.id:null,ano:ano});
   });
  }).catch(function(e){alert('Erro ao salvar a meta: '+e.message);});
