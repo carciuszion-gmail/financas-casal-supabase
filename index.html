@@ -227,7 +227,7 @@ button.sairConta{background:#fee2e2;color:#991b1b}
 <div class="row"><button class="sec" onclick="toggleFiltros()">⚙ Filtros</button><button class="sec" onclick="document.getElementById('pdfInput').click()">⬆ Importar fatura</button></div>
 <div class="row"><button class="sec" onclick="document.getElementById('csvInput').click()">⬆ Importar extrato</button></div>
 <input type="file" id="pdfInput" accept="application/pdf,.csv,text/csv" style="display:none" onchange="importarPDF(this)">
-<input type="file" id="csvInput" accept=".csv,text/csv" style="display:none" onchange="importarCSV(this)">
+<input type="file" id="csvInput" accept="application/pdf,.pdf,.csv,text/csv" style="display:none" onchange="importarExtrato(this)">
 <div class="card" id="importCard" style="display:none"></div>
 <div class="card" id="filtros" style="display:none"><b>Filtrar lançamentos</b>
 <div class="row"><select id="fPagamento"><option value="">Pagamento: todos</option><option>Cartão de crédito</option><option>Débito</option><option>Transferência</option><option>Pix</option></select></div>
@@ -2119,32 +2119,107 @@ function categoriaDe(d){d=d.toUpperCase();
  if(/UBER/.test(d))return 'Transporte';
  if(/IFOOD|IFD\*/.test(d))return 'Lazer';
  return 'Outros';}
+function extrairTextoPDF(file){
+ return new Promise(function(resolve,reject){
+  var sc=document.createElement('script');
+  sc.src='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js';
+  sc.onload=function(){
+   pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+   file.arrayBuffer().then(function(buf){return pdfjsLib.getDocument({data:buf}).promise;}).then(function(pdf){
+    var pages=[];for(var i=1;i<=pdf.numPages;i++)pages.push(pdf.getPage(i));
+    return Promise.all(pages);
+   }).then(function(pages){
+    return Promise.all(pages.map(function(pg){return pg.getTextContent().then(function(tc){
+     var lines={};
+     tc.items.forEach(function(it){var y=Math.round(it.transform[5]);(lines[y]=lines[y]||[]).push(it);});
+     return Object.keys(lines).sort(function(a,b){return b-a;}).map(function(y){
+      return lines[y].sort(function(a,b){return a.transform[4]-b.transform[4];}).map(function(it){return it.str;}).join('  ');
+     }).join('\n');
+    });}));
+   }).then(function(textos){resolve(textos.join('\n'));}).catch(reject);
+  };
+  sc.onerror=function(){reject(new Error('Não consegui carregar o leitor de PDF.'));};
+  document.head.appendChild(sc);
+ });
+}
 function importarPDF(input){
  var file=input.files[0];if(!file)return;
  if(/\.csv$/i.test(file.name)||file.type==='text/csv'){importarFaturaCSV(file);input.value='';return;}
  var card=document.getElementById('importCard');card.style.display='block';card.innerHTML='<b>Lendo a fatura…</b>';
- var sc=document.createElement('script');
- sc.src='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js';
- sc.onload=function(){
-  pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
-  file.arrayBuffer().then(function(buf){return pdfjsLib.getDocument({data:buf}).promise;}).then(function(pdf){
-   var pages=[];for(var i=1;i<=pdf.numPages;i++)pages.push(pdf.getPage(i));
-   return Promise.all(pages);
-  }).then(function(pages){
-   return Promise.all(pages.map(function(pg){return pg.getTextContent().then(function(tc){
-    var lines={};
-    tc.items.forEach(function(it){var y=Math.round(it.transform[5]);(lines[y]=lines[y]||[]).push(it);});
-    return Object.keys(lines).sort(function(a,b){return b-a;}).map(function(y){
-     return lines[y].sort(function(a,b){return a.transform[4]-b.transform[4];}).map(function(it){return it.str;}).join('  ');
-    }).join('\n');
-   });}));
-  }).then(function(textos){mostrarImportacao(textos.join('\n'));})
-  .catch(function(e){card.innerHTML='<b>Não consegui ler esse PDF.</b><div class="small">'+e.message+'</div>';});
- };
- document.head.appendChild(sc);
+ extrairTextoPDF(file).then(function(txt){mostrarImportacao(txt);})
+ .catch(function(e){card.innerHTML='<b>Não consegui ler esse PDF.</b><div class="small">'+e.message+'</div>';});
  input.value='';
 }
+function importarExtrato(input){
+ var file=input.files[0];if(!file)return;
+ if(/\.pdf$/i.test(file.name)||file.type==='application/pdf'){
+  var card=document.getElementById('importCard');card.style.display='block';card.innerHTML='<b>Lendo extrato…</b>';
+  faturaVencimento=null;
+  extrairTextoPDF(file).then(function(txt){
+   importados=parseExtratoBB(txt);
+   if(!importados.length){card.innerHTML='<b>Nenhuma movimentação encontrada nesse PDF.</b><div class="small">Por enquanto o extrato em PDF aceito é o do Banco do Brasil. Outros bancos: exporte o extrato em CSV.</div>';return;}
+   prepararImportacao(txt,'Importar extrato');
+  }).catch(function(e){card.innerHTML='<b>Não consegui ler esse PDF.</b><div class="small">'+e.message+'</div>';});
+  input.value='';return;
+ }
+ importarCSV(input);
+}
+// Extrato Banco do Brasil (PDF): o historico vem na linha ANTES da linha da
+// data (dia, lote, documento, valor com (+) ou (-)) e o complemento na linha
+// seguinte. Saldo Anterior / Saldo do dia / SALDO e as secoes finais
+// (Informacoes Adicionais, Lancamentos Futuros) nao sao movimentacao.
+function ehExtratoBB(txt){
+ return /Extrato de Conta Corrente/i.test(txt)&&/Hist[oó]rico/i.test(txt)&&/[\d.]+,\d{2}\s*\([+-]\)/.test(txt);
+}
+function pagamentoBB(hist){
+ var h=hist.toLowerCase();
+ if(/pix/.test(h))return 'Pix';
+ if(/ted|doc|transfer|dep[oó]sito|resgate|aplica|poupan|sal[aá]rio|benef[ií]cio|cr[eé]dito/.test(h))return 'Transferência';
+ return 'Débito';
+}
+function parseExtratoBB(txt){
+ if(!ehExtratoBB(txt))return [];
+ var corte=txt.search(/Informa[cç][oõ]es Adicionais/i);
+ if(corte>0)txt=txt.substring(0,corte);
+ var historicos=/^(pix|resgate|aplica|telefone|pagto|pagamento|estorno|ourocap|recarga|transfer|ted|doc|saque|dep[oó]sito|compra|d[eé]bito|tarifa|juros|iof|sal[aá]rio|benef[ií]cio|bb |cheque|boleto|conv[eê]nio|d[eé]b\.|cr[eé]d\.|rendimento|proventos|dividendos)/i;
+ var lista=[],pendente=null,ultimo=null;
+ txt.split(/\r?\n/).forEach(function(bruta){
+  var linha=bruta.replace(/\s+/g,' ').trim();
+  if(!linha)return;
+  if(/^(extrato de conta corrente|cliente:|per[ií]odo:|lan[cç]amentos$|dia\b.*hist[oó]rico)/i.test(linha))return;
+  var m=linha.match(/^(\d{2})\/(\d{2})\/(\d{4})\s+(.*?)\s*([\d.]+,\d{2})\s*(?:\(([+-])\)|([DC]))$/);
+  if(m){
+   var meio=m[4].split(' ').filter(function(t){return t&&!/^[\d.\/-]+$/.test(t);}).join(' ').trim();
+   var hist=meio||pendente||'Movimentação BB';
+   pendente=null;ultimo=null;
+   var valor=parseFloat(m[5].replace(/\./g,'').replace(',','.'));
+   if(!valor||/^saldo/i.test(hist))return;
+   var entrada=m[6]?m[6]==='+':m[7]==='C';
+   ultimo={data:m[3]+'-'+m[2]+'-'+m[1],tipo:entrada?'entrada':'saida',
+    descricao:hist,valor:valor,categoria:categoriaAuto(hist),
+    escopo:'casal',divisao:divisaoAtual(),pagamento:pagamentoBB(hist)};
+   lista.push(ultimo);
+   return;
+  }
+  if(historicos.test(linha)||!ultimo){pendente=linha;ultimo=null;return;}
+  // complemento do lancamento anterior (favorecido, empresa, telefone...)
+  if(linha.toUpperCase()!==ultimo.descricao.toUpperCase()){
+   ultimo.descricao=ultimo.descricao+' - '+linha;
+   ultimo.categoria=categoriaAuto(ultimo.descricao);
+  }
+  ultimo=null;
+ });
+ return lista;
+}
 function mostrarImportacao(txt){
+ if(ehExtratoBB(txt)){
+  faturaVencimento=null;
+  importados=parseExtratoBB(txt);
+  var cardBB=document.getElementById('importCard');
+  if(!importados.length){cardBB.innerHTML='<b>Nenhuma movimentação encontrada nesse PDF.</b>';return;}
+  prepararImportacao(txt,'Importar extrato');
+  return;
+ }
  faturaVencimento=vencimentoDaFatura(txt);
  var card=document.getElementById('importCard');
  var emissao=txt.match(/Emiss[aã]o:\s*(\d{2})\/(\d{2})\/(\d{4})/);
@@ -2188,10 +2263,17 @@ function prepararImportacao(txt,titulo){
  importados.forEach(separarParcela);
  var card=document.getElementById('importCard');
  var total=importados.reduce(function(s,l){return s+(l.tipo==='entrada'?l.valor:-l.valor);},0);
- var quemPadrao=(temVinculo()&&/EUZIANE/i.test(txt))?CFG.pessoa_b:(usuario||CFG.pessoa_a);
+ var totEnt=importados.reduce(function(s,l){return s+(l.tipo==='entrada'?l.valor:0);},0);
+ var totSai=importados.reduce(function(s,l){return s+(l.tipo==='saida'?l.valor:0);},0);
+ var resumo=(totEnt&&totSai)?'entradas +'+fmt(totEnt)+' · saídas −'+fmt(totSai)+' · total '+fmt(total):'total '+fmt(total);
+ var txtMai=String(txt||'').toUpperCase();
+ var nomeA=String(CFG.pessoa_a||'').split(' ')[0].toUpperCase(),nomeB=String(CFG.pessoa_b||'').split(' ')[0].toUpperCase();
+ var quemPadrao=usuario||CFG.pessoa_a;
+ if(temVinculo()&&nomeB&&txtMai.indexOf(nomeB)>=0&&txtMai.indexOf(nomeA)<0)quemPadrao=CFG.pessoa_b;
+ else if(temVinculo()&&nomeA&&txtMai.indexOf(nomeA)>=0&&txtMai.indexOf(nomeB)<0)quemPadrao=CFG.pessoa_a;
  if(!temVinculo())quemPadrao=CFG.pessoa_a;
  var expandidos=faturaVencimento?expandirParcelasFuturas(importados).length:importados.length;
- card.innerHTML='<b>'+(titulo||'Importar fatura')+'</b><div class="small">'+importados.length+' lançamentos · total '+fmt(total)+(expandidos>importados.length?' · com as parcelas futuras serão '+expandidos+' lançamentos':'')+'</div>'+
+ card.innerHTML='<b>'+(titulo||'Importar fatura')+'</b><div class="small">'+importados.length+' lançamentos · '+resumo+(expandidos>importados.length?' · com as parcelas futuras serão '+expandidos+' lançamentos':'')+'</div>'+
  '<div class="small">Lançamentos que já existem não serão importados de novo.</div>'+
  '<div class="row"><select id="impQuem"><option'+(quemPadrao===CFG.pessoa_a?' selected':'')+'>'+CFG.pessoa_a+'</option>'+(temVinculo()?'<option'+(quemPadrao===CFG.pessoa_b?' selected':'')+'>'+CFG.pessoa_b+'</option>':'')+'</select>'+
  '<select id="impEscopo"><option value="casal">Do casal</option><option value="individual">Individual</option></select></div>'+
@@ -2206,7 +2288,7 @@ function categoriaAuto(d){d=d.toLowerCase();
  if(/farma|droga|raia/.test(d))return 'Saúde';
  if(/uber/.test(d))return 'Transporte';
  if(/ifood|ifd/.test(d))return 'Lazer';
- if(/boleto|fatura/.test(d))return 'Contas';
+ if(/boleto|fatura|energia|celg|equatorial|enel|cemig|telefone|celular|recarga|\btim\b|\bvivo\b|\bclaro\b|internet|[aá]gua|esgoto/.test(d))return 'Contas';
  return 'Outros';}
 function importarFaturaCSV(file){
  var mf=file.name.match(/(\d{4})-(\d{2})-(\d{2})/);faturaVencimento=mf?mf[1]+'-'+mf[2]+'-'+mf[3]:null;
