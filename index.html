@@ -2157,7 +2157,7 @@ function importarExtrato(input){
   faturaVencimento=null;
   extrairTextoPDF(file).then(function(txt){
    importados=parseExtratoBB(txt);
-   if(!importados.length){card.innerHTML='<b>Nenhuma movimentação encontrada nesse PDF.</b><div class="small">Por enquanto o extrato em PDF aceito é o do Banco do Brasil. Outros bancos: exporte o extrato em CSV.</div>';return;}
+   if(!importados.length){var av0=avisoResgatesIgnorados();card.innerHTML='<b>Nenhuma movimentação '+(av0?'para importar':'encontrada')+' nesse PDF.</b>'+(av0?'<div class="small">'+av0+'</div>':'<div class="small">Por enquanto o extrato em PDF aceito é o do Banco do Brasil. Outros bancos: exporte o extrato em CSV.</div>');return;}
    prepararImportacao(txt,'Importar extrato');
   }).catch(function(e){card.innerHTML='<b>Não consegui ler esse PDF.</b><div class="small">'+e.message+'</div>';});
   input.value='';return;
@@ -2176,6 +2176,12 @@ function pagamentoBB(hist){
  if(/pix/.test(h))return 'Pix';
  if(/ted|doc|transfer|dep[oó]sito|resgate|aplica|poupan|sal[aá]rio|benef[ií]cio|cr[eé]dito/.test(h))return 'Transferência';
  return 'Débito';
+}
+// Resgate da poupanca e dinheiro interno (o BB mantem o valor na poupanca e
+// resgata pra cobrir o gasto na conta corrente): nao entra na importacao,
+// senao vira receita falsa. A previa avisa quantos foram ignorados.
+function ehResgatePoupanca(l){
+ return l.tipo==='entrada'&&/resg/i.test(l.descricao)&&/poupan/i.test(l.descricao);
 }
 function parseExtratoBB(txt){
  if(!ehExtratoBB(txt))return [];
@@ -2209,14 +2215,25 @@ function parseExtratoBB(txt){
   }
   ultimo=null;
  });
+ // filtra depois do complemento: "Resgate" + "Poupanca (var.51)" tambem cai fora
+ var ignorados=lista.filter(ehResgatePoupanca);
+ lista=lista.filter(function(l){return !ehResgatePoupanca(l);});
+ lista.resgatesIgnorados=ignorados.length;
+ lista.resgatesIgnoradosValor=ignorados.reduce(function(s,l){return s+l.valor;},0);
  return lista;
+}
+function avisoResgatesIgnorados(){
+ var n=importados.resgatesIgnorados||0;
+ if(!n)return '';
+ return n+(n===1?' resgate':' resgates')+' da poupança ignorado'+(n===1?'':'s')+
+  ' ('+fmt(importados.resgatesIgnoradosValor||0)+') — não entra'+(n===1?'':'m')+' como receita.';
 }
 function mostrarImportacao(txt){
  if(ehExtratoBB(txt)){
   faturaVencimento=null;
   importados=parseExtratoBB(txt);
   var cardBB=document.getElementById('importCard');
-  if(!importados.length){cardBB.innerHTML='<b>Nenhuma movimentação encontrada nesse PDF.</b>';return;}
+  if(!importados.length){var avBB=avisoResgatesIgnorados();cardBB.innerHTML='<b>Nenhuma movimentação '+(avBB?'para importar':'encontrada')+' nesse PDF.</b>'+(avBB?'<div class="small">'+avBB+'</div>':'');return;}
   prepararImportacao(txt,'Importar extrato');
   return;
  }
@@ -2273,7 +2290,9 @@ function prepararImportacao(txt,titulo){
  else if(temVinculo()&&nomeA&&txtMai.indexOf(nomeA)>=0&&txtMai.indexOf(nomeB)<0)quemPadrao=CFG.pessoa_a;
  if(!temVinculo())quemPadrao=CFG.pessoa_a;
  var expandidos=faturaVencimento?expandirParcelasFuturas(importados).length:importados.length;
+ var avisoResg=avisoResgatesIgnorados();
  card.innerHTML='<b>'+(titulo||'Importar fatura')+'</b><div class="small">'+importados.length+' lançamentos · '+resumo+(expandidos>importados.length?' · com as parcelas futuras serão '+expandidos+' lançamentos':'')+'</div>'+
+ (avisoResg?'<div class="small">'+avisoResg+'</div>':'')+
  '<div class="small">Lançamentos que já existem não serão importados de novo.</div>'+
  '<div class="row"><select id="impQuem"><option'+(quemPadrao===CFG.pessoa_a?' selected':'')+'>'+CFG.pessoa_a+'</option>'+(temVinculo()?'<option'+(quemPadrao===CFG.pessoa_b?' selected':'')+'>'+CFG.pessoa_b+'</option>':'')+'</select>'+
  '<select id="impEscopo"><option value="casal">Do casal</option><option value="individual">Individual</option></select></div>'+
