@@ -134,6 +134,11 @@ button.sairConta{background:#fee2e2;color:#991b1b}
 <input id="cfgFechaA" type="number" min="1" max="31" step="1" placeholder="Ex.: 2">
 <div class="small">Dia do vencimento do cartão</div>
 <input id="cfgVencA" type="number" min="1" max="31" step="1" placeholder="Ex.: 9">
+<div class="small" style="margin-top:10px"><b>Lembrete de tarefa</b> (um dia antes do início)</div>
+<label class="small" style="display:flex;align-items:center;gap:8px"><input id="cfgLembreteA" type="checkbox" style="width:auto"> Receber notificação</label>
+<div class="small">Horário do lembrete</div>
+<input id="cfgLembreteHoraA" type="time">
+<div class="small" id="cfgLembreteNotaA" style="display:none">Só a própria pessoa altera o lembrete dela.</div>
 </div>
 <div class="cfgPart">
 <div class="small"><b>Participante 2</b></div>
@@ -146,6 +151,11 @@ button.sairConta{background:#fee2e2;color:#991b1b}
 <input id="cfgFechaB" type="number" min="1" max="31" step="1" placeholder="Ex.: 29">
 <div class="small">Dia do vencimento do cartão</div>
 <input id="cfgVencB" type="number" min="1" max="31" step="1" placeholder="Ex.: 6">
+<div class="small" style="margin-top:10px"><b>Lembrete de tarefa</b> (um dia antes do início)</div>
+<label class="small" style="display:flex;align-items:center;gap:8px"><input id="cfgLembreteB" type="checkbox" style="width:auto"> Receber notificação</label>
+<div class="small">Horário do lembrete</div>
+<input id="cfgLembreteHoraB" type="time">
+<div class="small" id="cfgLembreteNotaB" style="display:none">Só a própria pessoa altera o lembrete dela.</div>
 </div>
 </div>
 <div class="row"><button class="sec" onclick="gerarConvite()">Gerar link de convite</button></div><div class="small" id="conviteGerado"></div>
@@ -156,8 +166,7 @@ button.sairConta{background:#fee2e2;color:#991b1b}
 <div class="row"><button class="sec" onclick="limparLancamentos()">Apagar todos os lançamentos</button></div>
 <div class="row"><button class="sec" onclick="document.getElementById('impXlsx').click()">Importar planilha (.xlsx)</button>
 <input id="impXlsx" type="file" accept=".xlsx" style="display:none" onchange="importarXlsx(this)"></div>
-<div class="row"><button class="sec" onclick="exportarXlsx()">Exportar planilha (.xlsx)</button>
-<button class="sairConta" onclick="sair()">Sair da conta</button></div>
+<div class="row"><button class="sec" onclick="exportarXlsx()">Exportar planilha (.xlsx)</button></div>
 <div class="row" id="desfazerWrap" style="display:none"><button style="background:#fef3c7;color:#92400e" onclick="desfazerVinculo()">Desfazer o vínculo</button></div></div>
 <div class="card" id="notificacoesCard" style="display:none">
 <div style="display:flex;justify-content:space-between;align-items:center;gap:10px"><b>Notificações</b>
@@ -169,7 +178,8 @@ button.sairConta{background:#fee2e2;color:#991b1b}
 <div class="escolhaGrid">
 <button type="button" class="escolhaCard" onclick="abrirFinanceira()"><span class="escolhaTitulo">💰 Gestão Financeira</span><span class="small">Lançamentos, orçamento, rateio e acerto do casal</span></button>
 <button type="button" class="escolhaCard" onclick="abrirPlanos()"><span class="escolhaTitulo">🎯 Gestão de Planos</span><span class="small">Metas do ano e as tarefas de cada meta</span></button>
-</div></div></div>
+</div>
+<div class="row" style="margin-top:12px"><button class="sairConta" onclick="sair()">Sair da conta</button></div></div></div>
 <div id="planos" style="display:none">
 <div class="row"><button class="sec" style="flex:0 0 auto;width:auto" onclick="voltarEscolha()">← Início</button>
 <select id="planosAno" aria-label="Ano das metas" onchange="mudarAnoPlanos()"></select>
@@ -356,6 +366,15 @@ function abrirConfig(){
  document.getElementById('cfgFechaA').value=CFG.fechamento_a||'';
  document.getElementById('cfgFechaB').value=CFG.fechamento_b||'';
  document.getElementById('cfgOrcamento').value=CFG.orcamento_mensal||'';
+ [['A',MEMBROS[0]],['B',MEMBROS[1]]].forEach(function(par){
+  var m=par[1]||{},meu=!!(eu&&m.id===eu.id);
+  var chk=document.getElementById('cfgLembrete'+par[0]);
+  var hora=document.getElementById('cfgLembreteHora'+par[0]);
+  chk.checked=m.lembrete_tarefa_ativo!==false;
+  hora.value=String(m.lembrete_tarefa_horario||'09:00').substring(0,5);
+  chk.disabled=!meu;hora.disabled=!meu;
+  document.getElementById('cfgLembreteNota'+par[0]).style.display=meu?'none':'block';
+ });
  swatches('cfgCorA',CFG.cor_a);swatches('cfgCorB',CFG.cor_b);
  document.getElementById('cfgCorA').dataset.cor=CFG.cor_a;
  document.getElementById('cfgCorB').dataset.cor=CFG.cor_b;
@@ -374,7 +393,12 @@ function salvarConfig(){
   vencimento_a:parseInt(document.getElementById('cfgVencA').value)||0,vencimento_b:parseInt(document.getElementById('cfgVencB').value)||0,
   fechamento_a:parseInt(document.getElementById('cfgFechaA').value)||0,fechamento_b:parseInt(document.getElementById('cfgFechaB').value)||0,
   orcamento_mensal:parseFloat(document.getElementById('cfgOrcamento').value)||20000,
-  email_a:document.getElementById('cfgEmailA').value.trim(),email_b:document.getElementById('cfgEmailB').value.trim()};
+  email_a:document.getElementById('cfgEmailA').value.trim(),email_b:document.getElementById('cfgEmailB').value.trim(),
+  lembrete_a:document.getElementById('cfgLembreteA').checked,
+  lembrete_hora_a:document.getElementById('cfgLembreteHoraA').value||'09:00',
+  lembrete_b:document.getElementById('cfgLembreteB').checked,
+  lembrete_hora_b:document.getElementById('cfgLembreteHoraB').value||'09:00',
+  lembrete_timezone:(Intl.DateTimeFormat().resolvedOptions().timeZone||'America/Sao_Paulo')};
  var mudouPct=nova.divisao_a!==CFG.divisao_a;
  if(mudouPct){window._novaConfig=nova;
   document.getElementById('modalPct').style.display='flex';return;}
@@ -628,11 +652,14 @@ function configDeMembros(ms,c){
   divisao_a:Number(A.divisao_pct||50),cor_a:A.cor||'#c4532e',cor_b:B.cor||'#2563eb',
   vencimento_a:A.vencimento_dia||0,vencimento_b:B.vencimento_dia||0,
   fechamento_a:A.fechamento_dia||0,fechamento_b:B.fechamento_dia||0,
-  orcamento_mensal:Number(c.orcamento_mensal||20000),email_a:A.email||'',email_b:B.email||''};
+  orcamento_mensal:Number(c.orcamento_mensal||20000),email_a:A.email||'',email_b:B.email||'',
+  lembrete_a:A.lembrete_tarefa_ativo!==false,lembrete_hora_a:String(A.lembrete_tarefa_horario||'09:00').substring(0,5),
+  lembrete_b:B.lembrete_tarefa_ativo!==false,lembrete_hora_b:String(B.lembrete_tarefa_horario||'09:00').substring(0,5)};
 }
 function textoCampoConfig(campo,config){
  if(campo==='orcamento_mensal')return fmt(Number(config[campo])||0);
  if(campo==='divisao_a')return (Number(config[campo])||0)+'% / '+(100-(Number(config[campo])||0))+'%';
+ if(campo==='lembrete_a'||campo==='lembrete_b')return config[campo]?'sim':'não';
  return config[campo]?String(config[campo]):'não informado';
 }
 function mudancasConfig(antes,depois){
@@ -644,6 +671,10 @@ function mudancasConfig(antes,depois){
   ['vencimento_a','Dia do vencimento do cartão do participante 1'],
   ['fechamento_b','Dia do fechamento do cartão do participante 2'],
   ['vencimento_b','Dia do vencimento do cartão do participante 2'],
+  ['lembrete_a','Lembrete de tarefa do participante 1'],
+  ['lembrete_hora_a','Horário do lembrete do participante 1'],
+  ['lembrete_b','Lembrete de tarefa do participante 2'],
+  ['lembrete_hora_b','Horário do lembrete do participante 2'],
   ['orcamento_mensal','Orçamento mensal']];
  return campos.filter(function(par){
   var campo=par[0];
@@ -807,7 +838,9 @@ function api(a,d){
     divisao_a:Number(A.divisao_pct||50),cor_a:A.cor||'#c4532e',cor_b:B.cor||'#2563eb',
     vencimento_a:A.vencimento_dia||0,vencimento_b:B.vencimento_dia||0,
     fechamento_a:A.fechamento_dia||0,fechamento_b:B.fechamento_dia||0,
-    orcamento_mensal:Number(c.orcamento_mensal||20000),email_a:A.email||'',email_b:B.email||''};});
+    orcamento_mensal:Number(c.orcamento_mensal||20000),email_a:A.email||'',email_b:B.email||'',
+    lembrete_a:A.lembrete_tarefa_ativo!==false,lembrete_hora_a:String(A.lembrete_tarefa_horario||'09:00').substring(0,5),
+    lembrete_b:B.lembrete_tarefa_ativo!==false,lembrete_hora_b:String(B.lembrete_tarefa_horario||'09:00').substring(0,5)};});
  }
  if(a==='salvarConfig'){
   var n=d.config;
@@ -818,6 +851,10 @@ function api(a,d){
    if(membrosAntes.length)CASAL=membrosAntes[0].casal_id;
    var antiga=configDeMembros(membrosAntes,rs[1][0]||{});
    var A=membrosAntes[0],B=membrosAntes[1];
+   var euCfg=membrosAntes.filter(function(m){return sessao&&sessao.user&&m.user_id===sessao.user.id;})[0];
+   // Lembrete: cada um só altera o seu (UI desabilita o do outro e o banco trava).
+   if(!euCfg||!A||euCfg.id!==A.id){n.lembrete_a=antiga.lembrete_a;n.lembrete_hora_a=antiga.lembrete_hora_a;}
+   if(!euCfg||!B||euCfg.id!==B.id){n.lembrete_b=antiga.lembrete_b;n.lembrete_hora_b=antiga.lembrete_hora_b;}
    var ops=[
     sbFetch('/rest/v1/membros?id=eq.'+A.id,{method:'PATCH',body:JSON.stringify(
      {nome:n.pessoa_a,email:n.email_a||null,cor:n.cor_a,divisao_pct:n.divisao_a,vencimento_dia:n.vencimento_a||null,fechamento_dia:n.fechamento_a||null})}),
@@ -825,6 +862,10 @@ function api(a,d){
      {orcamento_mensal:n.orcamento_mensal})})];
    if(B)ops.push(sbFetch('/rest/v1/membros?id=eq.'+B.id,{method:'PATCH',body:JSON.stringify(
     {nome:n.pessoa_b,email:n.email_b||null,cor:n.cor_b,divisao_pct:100-n.divisao_a,vencimento_dia:n.vencimento_b||null,fechamento_dia:n.fechamento_b||null})}));
+   if(euCfg)ops.push(sbFetch('/rest/v1/membros?id=eq.'+euCfg.id,{method:'PATCH',body:JSON.stringify(
+    {lembrete_tarefa_ativo:euCfg.id===(A&&A.id)?!!n.lembrete_a:!!n.lembrete_b,
+     lembrete_tarefa_horario:(euCfg.id===(A&&A.id)?n.lembrete_hora_a:n.lembrete_hora_b)||'09:00',
+     lembrete_tarefa_timezone:n.lembrete_timezone||'America/Sao_Paulo'})}));
    return Promise.all(ops).then(function(){
     MEMBROS=membrosAntes.map(function(m,i){
      var copia=Object.assign({},m);
@@ -832,6 +873,10 @@ function api(a,d){
       divisao_pct:n.divisao_a,vencimento_dia:n.vencimento_a||null,fechamento_dia:n.fechamento_a||null});
      if(i===1)Object.assign(copia,{nome:n.pessoa_b,email:n.email_b||null,cor:n.cor_b,
       divisao_pct:100-n.divisao_a,vencimento_dia:n.vencimento_b||null,fechamento_dia:n.fechamento_b||null});
+     if(euCfg&&copia.id===euCfg.id)Object.assign(copia,{
+      lembrete_tarefa_ativo:i===0?!!n.lembrete_a:!!n.lembrete_b,
+      lembrete_tarefa_horario:(i===0?n.lembrete_hora_a:n.lembrete_hora_b)||'09:00',
+      lembrete_tarefa_timezone:n.lembrete_timezone||'America/Sao_Paulo'});
      return copia;
     });
     var mudancas=mudancasConfig(antiga,n);
@@ -1460,6 +1505,11 @@ function metaPassaFiltro(meta){
  else if(filtroAreaPlanos&&meta.area!==filtroAreaPlanos)return false;
  return true;
 }
+function textoFiltroPessoa(membroId){
+ var x=METAS.filter(function(m){return m.escopo==='individual'&&donoMetaId(m)===membroId;}).length;
+ var y=METAS.filter(function(m){return !m.escopo||m.escopo==='casal';}).length;
+ return 'Mostrando '+x+(x===1?' meta':' metas')+' desta pessoa e '+y+' do casal';
+}
 function filtrarPessoaPlanos(membroId){
  filtroPessoaId=(filtroPessoaId===membroId)?null:membroId;
  renderPlanos();
@@ -1488,7 +1538,7 @@ function renderPlanos(){
    '<div class="name">'+escHtml(nomeExib(m.nome))+'</div>'+
    '<div class="amt">'+r.pct+'%</div>'+
    '<div class="small">'+(r.total?r.feitas+' de '+r.total+' tarefas do ano concluídas':'sem tarefas neste ano')+'</div>'+
-   '<div class="small">'+(sel?'Mostrando metas desta pessoa e do casal · toque de novo para ver todas':'Toque para filtrar as metas')+'</div></div>';
+   '<div class="small">'+(sel?textoFiltroPessoa(m.id)+' · toque de novo para ver todas':'Toque para filtrar as metas')+'</div></div>';
  }).join('');
  var areasAno=[];
  METAS.forEach(function(m){if(m.area&&areasAno.indexOf(m.area)<0)areasAno.push(m.area);});
