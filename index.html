@@ -692,6 +692,8 @@ function atualizarBadgeNotificacoes(){
  if(badge){badge.textContent=n>99?'99+':String(n);badge.style.display=n?'block':'none';}
  var btn=document.getElementById('btnMarcarTodas');
  if(btn)btn.disabled=n===0;
+ var bt=document.getElementById('btnImpSelTodos');
+ if(bt)bt.textContent=n?'Desmarcar todos':'Marcar todos';
 }
 function renderNotificacoes(){
  var lista=document.getElementById('listaNotificacoes');
@@ -2098,7 +2100,7 @@ r.start();}
 if(!detectarLoginGoogle()&&!detectarRecuperacao()&&sessao&&usuario)garantirCasal().then(mostrar).catch(function(){});
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js');
 
-var importados=[];var faturaVencimento=null;
+var importados=[];var faturaVencimento=null;var importacaoXlsxCfg=null;
 function vencimentoDaFatura(txt){
  var m=txt.match(/Vencimento:\s*(\d{2})\/(\d{2})\/(\d{4})/);
  if(m)return m[3]+'-'+m[2]+'-'+m[1];
@@ -2277,6 +2279,7 @@ function mostrarImportacao(txt){
  prepararImportacao(txt);
 }
 function prepararImportacao(txt,titulo){
+ if(titulo!=='Importar planilha')importacaoXlsxCfg=null;
  importados.forEach(separarParcela);
  var card=document.getElementById('importCard');
  var total=importados.reduce(function(s,l){return s+(l.tipo==='entrada'?l.valor:-l.valor);},0);
@@ -2294,13 +2297,31 @@ function prepararImportacao(txt,titulo){
  card.innerHTML='<b>'+(titulo||'Importar fatura')+'</b><div class="small">'+importados.length+' lançamentos · '+resumo+(expandidos>importados.length?' · com as parcelas futuras serão '+expandidos+' lançamentos':'')+'</div>'+
  (avisoResg?'<div class="small">'+avisoResg+'</div>':'')+
  '<div class="small">Lançamentos que já existem não serão importados de novo.</div>'+
- '<div class="row"><select id="impQuem"><option'+(quemPadrao===CFG.pessoa_a?' selected':'')+'>'+CFG.pessoa_a+'</option>'+(temVinculo()?'<option'+(quemPadrao===CFG.pessoa_b?' selected':'')+'>'+CFG.pessoa_b+'</option>':'')+'</select>'+
- '<select id="impEscopo"><option value="casal">Do casal</option><option value="individual">Individual</option></select></div>'+
+ (titulo==='Importar planilha'?'':'<div class="row"><select id="impQuem"><option'+(quemPadrao===CFG.pessoa_a?' selected':'')+'>'+CFG.pessoa_a+'</option>'+(temVinculo()?'<option'+(quemPadrao===CFG.pessoa_b?' selected':'')+'>'+CFG.pessoa_b+'</option>':'')+'</select>'+
+ '<select id="impEscopo"><option value="casal">Do casal</option><option value="individual">Individual</option></select></div>')+
+ '<div class="row" style="align-items:center"><span class="small" id="impQtdSel"></span><button class="sec" id="btnImpSelTodos" style="flex:0 0 auto;width:auto" onclick="alternarImpSel()">Desmarcar todos</button></div>'+
  '<div style="max-height:260px;overflow:auto">'+importados.map(function(l,i){
-   return '<div class="item"><input type="checkbox" class="impSel" checked value="'+i+'" style="width:auto;flex:0 0 auto"><span class="left">'+l.data.substring(8,10)+'/'+l.data.substring(5,7)+' · '+descExib(l)+'</span><span class="right '+(l.tipo==='entrada'?'pos':'neg')+'"><b>'+(l.tipo==='entrada'?'+':'−')+fmt(l.valor)+'</b></span></div>';}).join('')+'</div>'+
+   return '<div class="item"><input type="checkbox" class="impSel" checked onchange="atualizarImpSel()" value="'+i+'" style="width:auto;flex:0 0 auto"><span class="left">'+l.data.substring(8,10)+'/'+l.data.substring(5,7)+' · '+descExib(l)+'</span><span class="right '+(l.tipo==='entrada'?'pos':'neg')+'"><b>'+(l.tipo==='entrada'?'+':'−')+fmt(l.valor)+'</b></span></div>';}).join('')+'</div>'+
  '<div class="row"><button class="sec" onclick="document.getElementById(\'importCard\').style.display=\'none\'">Cancelar</button>'+
- '<button onclick="confirmarImportacao()">Importar todos</button></div>';
+ '<button id="btnImportar" onclick="confirmarImportacao()">Importar</button></div>';
  card.scrollIntoView({behavior:'smooth'});
+ atualizarImpSel();
+}
+function atualizarImpSel(){
+ var total=document.querySelectorAll('.impSel').length;
+ var n=document.querySelectorAll('.impSel:checked').length;
+ var el=document.getElementById('impQtdSel');
+ if(el)el.textContent=n+' de '+total+' selecionado'+(n===1?'':'s')+' — só os selecionados serão importados.';
+ var btn=document.getElementById('btnImportar');
+ if(btn)btn.disabled=n===0;
+ var bt=document.getElementById('btnImpSelTodos');
+ if(bt)bt.textContent=n?'Desmarcar todos':'Marcar todos';
+}
+function alternarImpSel(){
+ var caixas=document.querySelectorAll('.impSel');
+ var algumMarcado=[].some.call(caixas,function(c){return c.checked;});
+ [].forEach.call(caixas,function(c){c.checked=!algumMarcado;});
+ atualizarImpSel();
 }
 function categoriaAuto(d){d=d.toLowerCase();
  if(/supermercado|mercado|atacadista/.test(d))return 'Mercado';
@@ -2368,18 +2389,39 @@ function expandirParcelasFuturas(lista){
  return out;
 }
 function confirmarImportacao(){
- var quem=document.getElementById('impQuem').value,escopo=document.getElementById('impEscopo').value;
  var marcados=[].map.call(document.querySelectorAll('.impSel:checked'),function(c){return Number(c.value);});
- var lista=importados.filter(function(l,i){return marcados.indexOf(i)>=0;});
+ // Só os selecionados (checkbox marcado) entram — nunca a lista inteira.
+ var lista=importados.filter(function(l,i){return marcados.indexOf(i)>=0;})
+  .map(function(l){return Object.assign({},l);});
  if(!lista.length){alert('Selecione ao menos um lançamento.');return;}
- lista=expandirParcelasFuturas(lista);
- lista.forEach(function(l){l.quem=quem;l.escopo=escopo;
-  if(l.pagamento==='Cartão de crédito'&&faturaVencimento){l.dataCompra=l.data;l.data=somarMeses(faturaVencimento,l.parcelaOffset||0,vencimentoDe(quem));}else if(l.pagamento==='Cartão de crédito'&&vencimentoDe(quem)){l.dataCompra=l.data;l.data=dataVencimento(l.data,quem,l.parcelaOffset||0);}delete l.parcelaOffset;});
- api('importar',{lista:lista}).then(function(r){
+ var promessa=Promise.resolve();
+ if(importacaoXlsxCfg){
+  var cfg=importacaoXlsxCfg;
+  if(cfg.pessoa_a||cfg.pessoa_b){
+   promessa=api('salvarConfig',{config:{
+    pessoa_a:cfg.pessoa_a||CFG.pessoa_a,pessoa_b:cfg.pessoa_b||CFG.pessoa_b,
+    email_a:cfg.email_a||CFG.email_a||'',email_b:cfg.email_b||CFG.email_b||'',
+    divisao_a:Number(cfg.divisao_a||CFG.divisao_a),
+    cor_a:cfg.cor_a||CFG.cor_a,cor_b:cfg.cor_b||CFG.cor_b,
+    vencimento_a:Number(cfg.vencimento_a||CFG.vencimento_a||0),vencimento_b:Number(cfg.vencimento_b||CFG.vencimento_b||0),
+    fechamento_a:Number(cfg.fechamento_a||CFG.fechamento_a||0),fechamento_b:Number(cfg.fechamento_b||CFG.fechamento_b||0),
+    orcamento_mensal:Number(cfg.orcamento_mensal||CFG.orcamento_mensal)}})
+    .then(function(){return api('getConfig');})
+    .then(function(c){CFG=c;aplicarConfig();});
+  }
+ }else{
+  var quem=document.getElementById('impQuem').value,escopo=document.getElementById('impEscopo').value;
+  lista=expandirParcelasFuturas(lista);
+  lista.forEach(function(l){l.quem=quem;l.escopo=escopo;
+   if(l.pagamento==='Cartão de crédito'&&faturaVencimento){l.dataCompra=l.data;l.data=somarMeses(faturaVencimento,l.parcelaOffset||0,vencimentoDe(quem));}else if(l.pagamento==='Cartão de crédito'&&vencimentoDe(quem)){l.dataCompra=l.data;l.data=dataVencimento(l.data,quem,l.parcelaOffset||0);}delete l.parcelaOffset;});
+ }
+ promessa.then(function(){return api('importar',{lista:lista});}).then(function(r){
   document.getElementById('importCard').style.display='none';
+  importacaoXlsxCfg=null;
   alert(r.quantidade+' lançamentos importados.'+(r.ignorados?'\n'+r.ignorados+' já existiam e não foram importados de novo.':''));
+  document.getElementById('configCard').style.display='none';
   carregar();
- }).catch(function(){alert('Erro ao importar. Tente de novo.');});
+ }).catch(function(e){alert('Erro ao importar. Tente de novo.');});
 }
 function exportarXlsx(){
  api('exportarXlsx').then(function(r){
@@ -2420,7 +2462,6 @@ function importarXlsx(input){
     XLSX.utils.sheet_to_json(wb.Sheets['Config'],{header:1,defval:''})
      .forEach(function(r){if(r[0])cfg[r[0]]=r[1];});
    if(!linhas.length){alert('Nenhum lançamento encontrado na planilha.');return;}
-   if(!confirm('Importar '+linhas.length+' lançamentos da planilha?\nOs que já existem não serão duplicados.'))return;
    function dataISO(v){
     if(v instanceof Date)return v.toISOString().substring(0,10);
     var t=String(v||'');
@@ -2440,25 +2481,11 @@ function importarXlsx(input){
      var pp=l.parcela.split('/');l.parcela=pad2(pp[0])+'/'+pad2(pp[1]);}
     return l;
    }).filter(function(l){return l.data&&l.valor;});
-   var promessa=Promise.resolve();
-   if(cfg.pessoa_a||cfg.pessoa_b){
-    promessa=api('salvarConfig',{config:{
-     pessoa_a:cfg.pessoa_a||CFG.pessoa_a,pessoa_b:cfg.pessoa_b||CFG.pessoa_b,
-     email_a:cfg.email_a||CFG.email_a||'',email_b:cfg.email_b||CFG.email_b||'',
-     divisao_a:Number(cfg.divisao_a||CFG.divisao_a),
-     cor_a:cfg.cor_a||CFG.cor_a,cor_b:cfg.cor_b||CFG.cor_b,
-     vencimento_a:Number(cfg.vencimento_a||CFG.vencimento_a||0),vencimento_b:Number(cfg.vencimento_b||CFG.vencimento_b||0),
-     fechamento_a:Number(cfg.fechamento_a||CFG.fechamento_a||0),fechamento_b:Number(cfg.fechamento_b||CFG.fechamento_b||0),
-     orcamento_mensal:Number(cfg.orcamento_mensal||CFG.orcamento_mensal)}})
-     .then(function(){return api('getConfig');})
-     .then(function(c){CFG=c;aplicarConfig();});
-   }
-   promessa.then(function(){return api('importar',{lista:lista});})
-   .then(function(r){
-    alert(r.quantidade+' lançamentos importados.'+
-     (r.ignorados?'\n'+r.ignorados+' já existiam e não foram importados de novo.':''));
-    document.getElementById('configCard').style.display='none';carregar();
-   }).catch(function(e){alert('Erro ao importar: '+e.message);});
+   if(!lista.length){alert('Nenhum lançamento válido na planilha.');return;}
+   // Prévia com checkbox, igual fatura/extrato: importa só os selecionados.
+   importados=lista;faturaVencimento=null;importacaoXlsxCfg=cfg;
+   var card=document.getElementById('importCard');card.style.display='block';
+   prepararImportacao('','Importar planilha');
   }).catch(function(e){alert('Não consegui ler esse arquivo: '+e.message);});
  }
  if(window.XLSX)ler();
