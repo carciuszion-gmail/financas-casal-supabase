@@ -21,7 +21,7 @@ jobs:
           cp icon-192.png icon-512.png capacitor/financas-casal-capacitor/www/
           cd capacitor/financas-casal-capacitor && npm install --no-audit --no-fund && npx cap sync android
       - name: Compilar AAB e APK teste
-        run: cd capacitor/financas-casal-capacitor/android && ./gradlew bundleRelease assembleDebug --console=plain
+        run: cd capacitor/financas-casal-capacitor/android &&chmod +x gradlew &&  ./gradlew bundleRelease assembleDebug --console=plain
       - uses: actions/upload-artifact@v4
         with:
           name: financas-do-casal-aab
