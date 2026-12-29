@@ -5,7 +5,7 @@
 <link rel="icon" href="icon-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@400;600;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
-<title>Life Management</title>
+<title>Life Manager</title>
 <style>
 :root{--green:#14532d;--green2:#1b6b3a;--bg:#edf2ee;--card:#fff;--ink:#17251b;--muted:#68766c;--a:#c4532e;--b:#177e70;--line:#e2eae3}
 *{box-sizing:border-box}body{font-family:Inter,system-ui,sans-serif;margin:0;background:var(--bg);color:var(--ink)}
@@ -99,7 +99,7 @@ button.sairConta{background:#fee2e2;color:#991b1b}
 }
 </style></head><body><div class="wrap">
 <div style="display:flex;justify-content:space-between;align-items:center">
-<h1>Life Management</h1>
+<h1>Life Manager</h1>
 <button class="iconbtn notifBtn" id="btnNotificacoes" aria-label="Notificações" onclick="abrirNotificacoes()" style="color:var(--ink);margin-left:auto;display:none">
 <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg><span class="notifBadge" id="badgeNotificacoes" style="display:none"></span></button><button class="iconbtn" aria-label="Configurações" onclick="abrirConfig()" style="color:var(--ink)">
 <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button></div>
@@ -1390,7 +1390,7 @@ document.getElementById('btnNotificacoes').style.display='block';
 document.getElementById('mes').value=new Date().toISOString().substring(0,7);carregarConfig();carregar();
 carregarNotificacoes();registrarPush();
 if(abrirNotificacoesAoEntrar)abrirNotificacoes();else voltarEscolha();}
-// ===== Life Management: tela de escolha + Gestão de Planos =====
+// ===== Life Manager: tela de escolha + Gestão de Planos =====
 var telaAtual='escolha',telaAnterior='escolha';
 var METAS=[],TAREFAS=[],planosAno=new Date().getFullYear();
 var metasExpandidas={},editandoMetaId=null,editandoTarefa=null;
