@@ -290,6 +290,10 @@ var CORES_PART=['#c4532e','#2563eb','#7c3aed','#db2777','#d97706','#0891b2','#92
 // Sem vinculo (convite nao aceito ou vinculo desfeito): so o participante 1
 // aparece, rateio 100% pra ele nos novos lancamentos.
 function temVinculo(){return typeof MEMBROS!=='undefined'&&MEMBROS.length>1&&!!MEMBROS[1].user_id;}
+// Escopo sempre 'casal' ou 'individual': qualquer outro texto ("Do casal",
+// "Casal", vazio, valor inesperado do select/planilha) vira 'casal', nunca
+// individual por acidente. Só é individual se estiver escrito individual.
+function normalizarEscopo(v){return /individual/i.test(String(v||''))?'individual':'casal';}
 function divisaoAtual(){return temVinculo()?CFG.divisao_a:100;}
 function nomeExib(nome){return (!temVinculo()&&nome&&nome!==CFG.pessoa_a)?'Participante 2':nome;}
 // Lancamento do participante 2 anterior a entrada do participante atual
@@ -488,13 +492,13 @@ function membroPorNome(nome){return MEMBROS.filter(function(m){return m.nome===n
 function paraBanco(l){
  var m=membroPorNome(l.quem);
  return {casal_id:CASAL,membro_id:m?m.id:null,data:l.data,tipo:l.tipo,descricao:l.descricao,
-  parcela:l.parcela||null,valor:l.valor,categoria:l.categoria,escopo:l.escopo,
+  parcela:l.parcela||null,valor:l.valor,categoria:l.categoria,escopo:normalizarEscopo(l.escopo),
   divisao_pct:l.divisao,forma_pagamento:l.pagamento||null,data_compra:l.dataCompra||null};
 }
 function daBase(r){
  var m=MEMBROS.filter(function(x){return x.id===r.membro_id;})[0];
  return {id:r.id,data:r.data,tipo:r.tipo,descricao:r.descricao,parcela:r.parcela||'',
-  valor:Number(r.valor),categoria:r.categoria,quem:m?m.nome:'',escopo:r.escopo,
+  valor:Number(r.valor),categoria:r.categoria,quem:m?m.nome:'',escopo:normalizarEscopo(r.escopo),
   divisao:Number(r.divisao_pct),pagamento:r.forma_pagamento||'',dataCompra:r.data_compra||''};
 }
 
@@ -976,13 +980,17 @@ function api(a,d){
    });
  }
  if(a==='importar'){
-  return sbFetch('/rest/v1/lancamentos?select=data,descricao,parcela,valor,membro_id').then(function(ex){
+  return sbFetch('/rest/v1/lancamentos?select=data,descricao,parcela,valor,membro_id,escopo').then(function(ex){
    var chaves={};
+   // A chave de duplicidade inclui o escopo: se já existe o mesmo lançamento
+   // como individual e a importação foi marcada "Do casal" (ou o contrário),
+   // ele não é ignorado em silêncio mantendo o escopo antigo.
    ex.forEach(function(r){var l=daBase(r);
-    chaves[l.data+'|'+l.descricao+'|'+l.parcela+'|'+l.valor.toFixed(2)+'|'+l.quem]=true;});
+    chaves[l.data+'|'+l.descricao+'|'+l.parcela+'|'+l.valor.toFixed(2)+'|'+l.quem+'|'+l.escopo]=true;});
    var novos=[],ignorados=0;
    d.lista.forEach(function(l){
-    var k=l.data+'|'+l.descricao+'|'+(l.parcela||'')+'|'+Number(l.valor).toFixed(2)+'|'+l.quem;
+    l.escopo=normalizarEscopo(l.escopo);
+    var k=l.data+'|'+l.descricao+'|'+(l.parcela||'')+'|'+Number(l.valor).toFixed(2)+'|'+l.quem+'|'+l.escopo;
     if(chaves[k])ignorados++;else{chaves[k]=true;novos.push(paraBanco(l));}});
    if(!novos.length)return {ok:true,quantidade:0,ignorados:ignorados};
    return sbFetch('/rest/v1/lancamentos',{method:'POST',headers:{'Prefer':'return=representation'},
@@ -2308,7 +2316,7 @@ function prepararImportacao(txt,titulo){
  (avisoResg?'<div class="small">'+avisoResg+'</div>':'')+
  '<div class="small">Lançamentos que já existem não serão importados de novo.</div>'+
  (titulo==='Importar planilha'?'':'<div class="row"><select id="impQuem"><option'+(quemPadrao===CFG.pessoa_a?' selected':'')+'>'+CFG.pessoa_a+'</option>'+(temVinculo()?'<option'+(quemPadrao===CFG.pessoa_b?' selected':'')+'>'+CFG.pessoa_b+'</option>':'')+'</select>'+
- '<select id="impEscopo"><option value="casal">Do casal</option><option value="individual">Individual</option></select></div>')+
+ '<select id="impEscopo"><option value="casal" selected>Do casal</option><option value="individual">Individual</option></select></div>')+
  '<div class="row" style="align-items:center"><span class="small" id="impQtdSel"></span><button class="sec" id="btnImpSelTodos" style="flex:0 0 auto;width:auto" onclick="alternarImpSel()">Desmarcar todos</button></div>'+
  '<div style="max-height:260px;overflow:auto">'+importados.map(function(l,i){
    return '<div class="item"><input type="checkbox" class="impSel" checked onchange="atualizarImpSel()" value="'+i+'" style="width:auto;flex:0 0 auto"><span class="left">'+l.data.substring(8,10)+'/'+l.data.substring(5,7)+' · '+descExib(l)+'</span><span class="right '+(l.tipo==='entrada'?'pos':'neg')+'"><b>'+(l.tipo==='entrada'?'+':'−')+fmt(l.valor)+'</b></span></div>';}).join('')+'</div>'+
@@ -2404,6 +2412,8 @@ function confirmarImportacao(){
  var lista=importados.filter(function(l,i){return marcados.indexOf(i)>=0;})
   .map(function(l){return Object.assign({},l);});
  if(!lista.length){alert('Selecione ao menos um lançamento.');return;}
+ // Planilha: escopo de cada linha normalizado ("Do casal" -> casal).
+ if(importacaoXlsxCfg)lista.forEach(function(l){l.escopo=normalizarEscopo(l.escopo);});
  var promessa=Promise.resolve();
  if(importacaoXlsxCfg){
   var cfg=importacaoXlsxCfg;
@@ -2420,15 +2430,22 @@ function confirmarImportacao(){
     .then(function(c){CFG=c;aplicarConfig();});
   }
  }else{
-  var quem=document.getElementById('impQuem').value,escopo=document.getElementById('impEscopo').value;
+  var selQuem=document.getElementById('impQuem'),selEscopo=document.getElementById('impEscopo');
+  var quem=selQuem?selQuem.value:CFG.pessoa_a;
+  var escopo=normalizarEscopo(selEscopo?selEscopo.value:'casal');
   lista=expandirParcelasFuturas(lista);
   lista.forEach(function(l){l.quem=quem;l.escopo=escopo;
+   if(escopo==='casal')l.divisao=divisaoAtual();
    if(l.pagamento==='Cartão de crédito'&&faturaVencimento){l.dataCompra=l.data;l.data=somarMeses(faturaVencimento,l.parcelaOffset||0,vencimentoDe(quem));}else if(l.pagamento==='Cartão de crédito'&&vencimentoDe(quem)){l.dataCompra=l.data;l.data=dataVencimento(l.data,quem,l.parcelaOffset||0);}delete l.parcelaOffset;});
  }
  promessa.then(function(){return api('importar',{lista:lista});}).then(function(r){
   document.getElementById('importCard').style.display='none';
   importacaoXlsxCfg=null;
-  alert(r.quantidade+' lançamentos importados.'+(r.ignorados?'\n'+r.ignorados+' já existiam e não foram importados de novo.':''));
+  // Linhas separadas por linha em branco: nunca ler "5 importados / 14 já
+  // existiam" como um número só.
+  alert('Importação concluída:\n\n'+
+   r.quantidade+(r.quantidade===1?' lançamento importado.':' lançamentos importados.')+
+   '\n\n'+(r.ignorados||0)+((r.ignorados||0)===1?' lançamento já existia e não foi importado de novo.':' lançamentos já existiam e não foram importados de novo.'));
   document.getElementById('configCard').style.display='none';
   carregar();
  }).catch(function(e){alert('Erro ao importar. Tente de novo.');});
@@ -2482,7 +2499,7 @@ function importarXlsx(input){
    var lista=linhas.map(function(r){
     var l={data:dataISO(r.data),tipo:r.tipo||'saida',descricao:r.descricao||'Lançamento',
      parcela:String(r.parcela||''),valor:Number(r.valor)||0,categoria:r.categoria||'Outros',
-     quem:r.quem||CFG.pessoa_a,escopo:r.escopo||'casal',
+     quem:r.quem||CFG.pessoa_a,escopo:normalizarEscopo(r.escopo),
      divisao:Number(r.divisao_pct||r.divisao_carcius_pct||divisaoAtual()),
      pagamento:r.forma_pagamento||r.pagamento||r.__EMPTY||'',
      dataCompra:dataISO(r.data_compra||r.dataCompra||r.__EMPTY_1||'')};
