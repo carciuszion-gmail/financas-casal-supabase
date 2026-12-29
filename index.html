@@ -2185,6 +2185,13 @@ function pagamentoBB(hist){
 function ehResgatePoupanca(l){
  return l.tipo==='entrada'&&/resg/i.test(l.descricao)&&/poupan/i.test(l.descricao);
 }
+// O pdf.js junta os itens do PDF com espacos e o "SALDO" final pode vir
+// espacado ("S A L D O"), escapando de /^saldo/ e virando lancamento
+// fantasma com o valor do saldo. Comparar sem espacos pega os dois casos
+// (SALDO, S A L D O, Saldo do dia, Saldo Anterior).
+function ehSaldoBB(hist){
+ return /^saldo/i.test(String(hist||'').replace(/\s+/g,''));
+}
 function parseExtratoBB(txt){
  if(!ehExtratoBB(txt))return [];
  var corte=txt.search(/Informa[cç][oõ]es Adicionais/i);
@@ -2201,7 +2208,7 @@ function parseExtratoBB(txt){
    var hist=meio||pendente||'Movimentação BB';
    pendente=null;ultimo=null;
    var valor=parseFloat(m[5].replace(/\./g,'').replace(',','.'));
-   if(!valor||/^saldo/i.test(hist))return;
+   if(!valor||ehSaldoBB(hist))return;
    var entrada=m[6]?m[6]==='+':m[7]==='C';
    ultimo={data:m[3]+'-'+m[2]+'-'+m[1],tipo:entrada?'entrada':'saida',
     descricao:hist,valor:valor,categoria:categoriaAuto(hist),
@@ -2209,6 +2216,9 @@ function parseExtratoBB(txt){
    lista.push(ultimo);
    return;
   }
+  // saldo em linha propria: marca pendente p/ a linha de data seguinte
+  // (se vier) tambem cair no filtro, em vez de virar "Movimentacao BB"
+  if(ehSaldoBB(linha)){pendente='SALDO';ultimo=null;return;}
   if(historicos.test(linha)||!ultimo){pendente=linha;ultimo=null;return;}
   // complemento do lancamento anterior (favorecido, empresa, telefone...)
   if(linha.toUpperCase()!==ultimo.descricao.toUpperCase()){
