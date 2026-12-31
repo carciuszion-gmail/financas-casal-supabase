@@ -230,7 +230,7 @@ button.sairConta{background:#fee2e2;color:#991b1b}
 <input type="file" id="csvInput" accept="application/pdf,.pdf,.csv,text/csv" style="display:none" onchange="importarExtrato(this)">
 <div class="card" id="importCard" style="display:none"></div>
 <div class="card" id="filtros" style="display:none"><b>Filtrar lançamentos</b>
-<div class="row"><select id="fPagamento"><option value="">Pagamento: todos</option><option>Cartão de crédito</option><option>Débito</option><option>Transferência</option><option>Pix</option></select></div>
+<div class="row"><select id="fPagamento"><option value="">Pagamento: todos</option><option>Cartão de crédito</option><option>Débito</option><option>Transferência</option><option>Pix</option><option>Dinheiro</option></select></div>
 <div class="row"><select id="fCategoria"><option value="">Categoria: todas</option><option>Mercado</option><option>Casa</option><option>Contas</option><option>Transporte</option><option>Saúde</option><option>Lazer</option><option>Samuel</option><option>Salário</option><option>Outros</option></select>
 <select id="fTipo"><option value="">Tipo: todos</option><option value="entrada">Entrada</option><option value="saida">Saída</option></select></div>
 <select id="fEscopo"><option value="">Individual/Casal: todos</option><option value="individual">Individual</option><option value="casal">Casal</option></select>
@@ -245,7 +245,7 @@ button.sairConta{background:#fee2e2;color:#991b1b}
 <div class="row"><input id="data" type="date"><select id="quem"><option>Carcius</option><option>Euziane</option></select></div>
 <div class="row"><select id="categoria" onchange="categoriaNova(this)"><option>Mercado</option><option>Casa</option><option>Contas</option><option>Transporte</option><option>Saúde</option><option>Lazer</option><option>Samuel</option><option>Salário</option><option>Outros</option></select>
 <select id="escopo"><option value="casal">Do casal</option><option value="individual">Individual</option></select></div>
-<div class="row"><select id="pagamento"><option value="">Forma de pagamento</option><option>Cartão de crédito</option><option>Débito</option><option>Transferência</option><option>Pix</option></select><input id="parcelas" type="number" min="1" max="48" step="1" value="1" placeholder="Parcelas"></div>
+<div class="row"><select id="pagamento"><option value="">Forma de pagamento</option><option>Cartão de crédito</option><option>Débito</option><option>Transferência</option><option>Pix</option><option>Dinheiro</option></select><input id="parcelas" type="number" min="1" max="48" step="1" value="1" placeholder="Parcelas"></div>
 <div class="row"><button class="sec" onclick="cancelarEdicao()">Cancelar</button><button onclick="salvar()">Salvar</button></div></div>
 <div class="row"><input id="fTexto" style="flex:1" placeholder="Buscar descrição ou valor…" oninput="render(ultimos)">
 <select id="fPessoa" style="flex:1" onchange="render(ultimos)"><option value="">Todos</option><option>Carcius</option><option>Euziane</option></select></div>
@@ -278,7 +278,7 @@ button.sairConta{background:#fee2e2;color:#991b1b}
 <div class="row"><input id="aData" type="date"><select id="aQuem"><option value="">Quem: manter</option><option>Carcius</option><option>Euziane</option></select></div>
 <div class="row"><select id="aCategoria" onchange="categoriaNova(this)"><option value="">Categoria: manter</option></select>
 <select id="aEscopo"><option value="">Casal/Individual: manter</option><option value="casal">Do casal</option><option value="individual">Individual</option></select></div>
-<select id="aPagamento"><option value="">Pagamento: manter</option><option>Cartão de crédito</option><option>Débito</option><option>Transferência</option><option>Pix</option></select>
+<select id="aPagamento"><option value="">Pagamento: manter</option><option>Cartão de crédito</option><option>Débito</option><option>Transferência</option><option>Pix</option><option>Dinheiro</option></select>
 <div class="row"><button class="sec" onclick="document.getElementById('alterarCard').style.display='none'">Cancelar</button>
 <button onclick="aplicarAlterar()">Aplicar nos selecionados</button></div></div>
 </div></div>
@@ -1921,7 +1921,7 @@ document.getElementById('legenda').innerHTML=cats.map(function(c,i){
 return '<div class="legend"><span><span class="dot" style="background:'+CORES[i%8]+'"></span>'+c+'</span><span>'+fmt(porCat[c])+' · '+(porCat[c]/total*100).toFixed(0)+'%</span></div>';}).join('');
 document.getElementById('selTodos').checked=false;document.getElementById('lista').innerHTML=ordenar(filtrar(ls)).map(function(l){
 return '<div class="item"><input type="checkbox" class="sel" value="'+l.id+'" style="width:auto;flex:0 0 auto" onchange="atualizarSelecao()"><span class="left">'+l.data.substring(8,10)+'/'+l.data.substring(5,7)+' · '+descExib(l)+
-'<br><span class="small">'+l.categoria+' · '+nomeLanc(l)+' · '+(l.escopo==='casal'?'casal':'individual')+(l.pagamento?' · '+l.pagamento:'')+(l.dataCompra&&l.dataCompra!==l.data?' · compra '+l.dataCompra.substring(8,10)+'/'+l.dataCompra.substring(5,7):'')+'</span></span>'+
+'<br><span class="small">'+l.categoria+' · '+nomeLanc(l)+' · '+(l.escopo==='casal'?'casal':'individual')+(l.pagamento?' · '+({'Cartão de crédito':'💳','Débito':'💳','Transferência':'🔁','Pix':'⚡','Dinheiro':'💵'}[l.pagamento]||'💰')+' '+l.pagamento:'')+(l.dataCompra&&l.dataCompra!==l.data?' · compra '+l.dataCompra.substring(8,10)+'/'+l.dataCompra.substring(5,7):'')+'</span></span>'+
 '<span class="right '+(l.tipo==='entrada'?'pos':l.tipo==='acerto'?'':'neg')+'"><b>'+(l.tipo==='entrada'?'+':l.tipo==='acerto'?'⇄ ':'−')+fmt(l.valor)+'</b>'+
 ' <button class="iconbtn" aria-label="Editar" onclick="editarItem(\''+l.id+'\')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3a2.8 2.8 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/></svg></button>'+
 '<button class="iconbtn" aria-label="Excluir" onclick="excluir(\''+l.id+'\')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M19 6l-1 14H6L5 6"/><path d="M10 11v6M14 11v6"/></svg></button></span></div>';}).join('')||'<p class="small">Nenhum lançamento neste mês.</p>';atualizarSelecao();
