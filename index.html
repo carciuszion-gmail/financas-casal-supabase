@@ -166,7 +166,7 @@ button.sairConta{background:#fee2e2;color:#991b1b}
 <div class="row"><button class="sec" onclick="limparLancamentos()">Apagar todos os lançamentos</button></div>
 <div class="row"><button class="sec" onclick="document.getElementById('impXlsx').click()">Importar planilha (.xlsx)</button>
 <input id="impXlsx" type="file" accept=".xlsx" style="display:none" onchange="importarXlsx(this)"></div>
-<div class="row"><button class="sec" onclick="exportarXlsx()">Exportar planilha (.xlsx)</button></div>
+<div class="row"><button class="sec" id="btnExportar" onclick="exportarXlsx(this)">Exportar planilha (.xlsx)</button></div>
 <div class="row" id="desfazerWrap" style="display:none"><button style="background:#fef3c7;color:#92400e" onclick="desfazerVinculo()">Desfazer o vínculo</button></div></div>
 <div class="card" id="notificacoesCard" style="display:none">
 <div style="display:flex;justify-content:space-between;align-items:center;gap:10px"><b>Notificações</b>
@@ -824,8 +824,12 @@ function atualizarAutomatico(){
  // Mês e filtros ficam no DOM e o render os relê: estado da tela preservado.
  api('getConfig').then(function(c){CFG=c;aplicarConfig();})
  .catch(function(){})
- .then(function(){return api('listar',{mes:document.getElementById('mes').value});})
- .then(function(ls){render(ls);})
+ .then(function(){
+  var mes=document.getElementById('mes').value;
+  return Promise.all([api('listar',{mes:mes}),
+   api('saldoAcerto',{mes:mes}).catch(function(){return null;})]);
+ })
+ .then(function(rs){saldoAcertoAcumulado=rs[1];render(rs[0]);})
  .catch(function(){})
  .then(function(){atualizandoAutomatico=false;});
 }
@@ -834,6 +838,17 @@ document.addEventListener('visibilitychange',function(){
  if(document.visibilityState==='visible'){atualizarAutomatico();registrarPush();}});
 window.addEventListener('focus',atualizarAutomatico);
 
+function calcularSaldoAcerto(rs,idA){
+ var saldo=0;
+ (rs||[]).forEach(function(r){
+  var valor=Number(r.valor)||0,pct=Number(r.divisao_pct)||0;
+  if(r.tipo==='acerto')saldo+=(r.membro_id===idA)?valor:-valor;
+  else if(r.tipo!=='entrada'&&normalizarEscopo(r.escopo)==='casal')
+   saldo+=(r.membro_id===idA)?valor*(1-pct/100):-valor*pct/100;
+ });
+ return saldo;
+}
+var saldoAcertoAcumulado=null;
 function api(a,d){
  d=d||{};
  if(a==='getConfig'){
@@ -905,6 +920,19 @@ function api(a,d){
  if(a==='recalcularDivisao'){
   return sbFetch('/rest/v1/lancamentos?casal_id=eq.'+CASAL+'&escopo=eq.casal',
    {method:'PATCH',body:JSON.stringify({divisao_pct:d.pct})}).then(function(){return {ok:true};});
+ }
+ if(a==='saldoAcerto'){
+  // Saldo entre voces ACUMULADO ate o fim do mes exibido (nao so o mes):
+  // acerto/lancamento de mes anterior entra; parcela futura (vencimento
+  // depois do mes exibido) ainda nao. Mesma formula do RPC saldo_acerto_casal.
+  var ano=Number(d.mes.substring(0,4)),mesN=Number(d.mes.substring(5,7))+1;
+  if(mesN>12){mesN=1;ano++;}
+  var ate=ano+'-'+('0'+mesN).slice(-2)+'-01';
+  return sbFetch('/rest/v1/lancamentos?select=tipo,valor,escopo,divisao_pct,membro_id&data=lt.'+ate)
+   .then(function(rs){
+    var idA=MEMBROS[0]?MEMBROS[0].id:null;
+    return calcularSaldoAcerto(rs||[],idA);
+   });
  }
  if(a==='listar'){
   var q='/rest/v1/lancamentos?select=*&order=data';
@@ -1846,7 +1874,12 @@ function excluirTarefa(tarefaId){
   return carregarPlanos();
  }).catch(function(e){alert('Erro ao excluir a tarefa: '+e.message);});
 }
-function carregar(){api('listar',{mes:document.getElementById('mes').value}).then(render);}
+function carregar(){
+ var mes=document.getElementById('mes').value;
+ Promise.all([api('listar',{mes:mes}),
+  api('saldoAcerto',{mes:mes}).catch(function(){return null;})])
+ .then(function(rs){saldoAcertoAcumulado=rs[1];render(rs[0]);});
+}
 function toggleForm(){cancelarEdicao();document.getElementById('quem').value=usuario;document.getElementById('data').value=new Date().toISOString().substring(0,10);var f=document.getElementById('formCard');f.style.display=f.style.display==='block'?'none':'block';if(f.style.display==='block')f.scrollIntoView({behavior:'smooth'});}
 var CATS_BASE=['Mercado','Casa','Contas','Transporte','Saúde','Lazer','Samuel','Salário','Outros'];
 function atualizarCategorias(ls){
@@ -1881,12 +1914,18 @@ base.forEach(function(l){if(l.tipo==='acerto')return;
 if(l.tipo==='entrada')entradas+=l.valor;else{saidas+=l.valor;porCat[l.categoria]=(porCat[l.categoria]||0)+l.valor;
 if(l.quem===CFG.pessoa_a)pagoA+=l.valor;else pagoB+=l.valor;
 if(l.escopo!=='casal'){if(l.quem===CFG.pessoa_a)indA+=l.valor;else indB+=l.valor;}}});
+// Hero: acumulado ate o mes exibido; o calculo do mes (acerto) e so
+// reserva enquanto o acumulado ainda nao chegou.
+if(saldoAcertoAcumulado!==null&&typeof saldoAcertoAcumulado!=='undefined')
+ acerto=saldoAcertoAcumulado;
 window._acertoAtual=acerto;
 if(temVinculo()){
  document.getElementById('heroLbl').textContent='Saldo entre vocês';
  document.getElementById('heroVal').textContent=fmt(Math.abs(acerto));
  document.getElementById('heroWho').style.display='';
- document.getElementById('heroWho').textContent=acerto>0.004?(nomeBNoMes()+' deve a '+CFG.pessoa_a):acerto<-0.004?(CFG.pessoa_a+' deve a '+nomeBNoMes()):'Vocês estão quites 🎉';
+ var mesHero=document.getElementById('mes').value;
+ document.getElementById('heroWho').textContent=(acerto>0.004?(nomeBNoMes()+' deve a '+CFG.pessoa_a):acerto<-0.004?(CFG.pessoa_a+' deve a '+nomeBNoMes()):'Vocês estão quites 🎉')+
+  (mesHero?' · acumulado até '+mesHero.substring(5,7)+'/'+mesHero.substring(0,4):'');
  document.getElementById('btnAcerto').style.display='';
 }else{
  // Sem vinculo: saldo proprio do participante 1 no mes (entradas - saidas)
@@ -2466,20 +2505,65 @@ function confirmarImportacao(){
   carregar();
  }).catch(function(e){alert('Erro ao importar. Tente de novo.');});
 }
-function exportarXlsx(){
+function exportarXlsx(btn){
+ btn=btn||document.getElementById('btnExportar');
+ var textoAntes=btn?btn.textContent:'';
+ if(btn){btn.disabled=true;btn.textContent='Gerando planilha…';}
+ function restaurar(){if(btn){btn.disabled=false;btn.textContent=textoAntes;}}
+ function falhar(e){
+  restaurar();
+  alert('Erro ao exportar: '+((e&&e.message)||e||'tente de novo'));
+ }
  api('exportarXlsx').then(function(r){
-  function baixar(){
-   var wb=XLSX.utils.book_new();
-   XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(r.lancamentos),'Lancamentos');
-   XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(r.config),'Config');
-   XLSX.writeFile(wb,'financas-do-casal.xlsx');
+  function entregar(){
+   try{
+    var wb=XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(r.lancamentos),'Lancamentos');
+    XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(r.config),'Config');
+    var bytes=XLSX.write(wb,{bookType:'xlsx',type:'array'});
+    var nome='financas-do-casal.xlsx';
+    var tipo='application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
+    var blob=new Blob([bytes],{type:tipo});
+    // App Android (Capacitor): download de navegador nao faz nada no
+    // WebView. Grava no cache e abre o compartilhar nativo.
+    var plugins=window.Capacitor&&window.Capacitor.Plugins;
+    if(plugins&&plugins.Filesystem&&plugins.Share){
+     var bin='',u8=new Uint8Array(bytes);
+     for(var i=0;i<u8.length;i+=32768)
+      bin+=String.fromCharCode.apply(null,u8.subarray(i,i+32768));
+     plugins.Filesystem.writeFile({path:nome,data:btoa(bin),directory:'CACHE'})
+     .then(function(salvo){
+      return plugins.Share.share({title:nome,files:[salvo.uri]});
+     }).then(restaurar).catch(function(e){
+      // Usuario cancelou o compartilhar: nao e erro.
+      if(e&&/cancel/i.test(e.message||''))restaurar();else falhar(e);
+     });
+     return;
+    }
+    var arquivo=null;
+    try{arquivo=new File([blob],nome,{type:tipo});}catch(e){}
+    if(arquivo&&navigator.share&&navigator.canShare&&
+       navigator.canShare({files:[arquivo]})){
+     navigator.share({files:[arquivo],title:nome})
+     .then(restaurar).catch(function(e){
+      if(e&&e.name==='AbortError')restaurar();else falhar(e);
+     });
+     return;
+    }
+    var url=URL.createObjectURL(blob);
+    var a=document.createElement('a');
+    a.href=url;a.download=nome;document.body.appendChild(a);a.click();
+    setTimeout(function(){URL.revokeObjectURL(url);a.remove();},4000);
+    restaurar();
+   }catch(e){falhar(e);}
   }
-  if(window.XLSX)baixar();
+  if(window.XLSX)entregar();
   else{var sc=document.createElement('script');
    sc.src='https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js';
-   sc.onload=baixar;sc.onerror=function(){alert('Erro ao exportar. Tente de novo.');};
+   sc.onload=entregar;
+   sc.onerror=function(){falhar(new Error('não consegui carregar o gerador de planilha. Confira a internet.'));};
    document.head.appendChild(sc);}
- }).catch(function(){alert('Erro ao exportar. Tente de novo.');});
+ }).catch(falhar);
 }
 function limparLancamentos(){
  if(!confirm('Apagar TODOS os lançamentos do casal?\nIsso não apaga a conta nem as configurações.'))return;
