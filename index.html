@@ -167,6 +167,12 @@ button.sairConta{background:#fee2e2;color:#991b1b}
 <div class="row"><button class="sec" onclick="document.getElementById('impXlsx').click()">Importar planilha (.xlsx)</button>
 <input id="impXlsx" type="file" accept=".xlsx" style="display:none" onchange="importarXlsx(this)"></div>
 <div class="row"><button class="sec" id="btnExportar" onclick="exportarXlsx(this)">Exportar planilha (.xlsx)</button></div>
+<div class="row"><button class="sec" onclick="abrirCategorias()">Categorias</button></div>
+<div id="categoriasCard" style="display:none;border:1px solid var(--line);border-radius:12px;padding:12px;margin:8px 0">
+<b>Cadastro de categorias</b>
+<div class="small">Valem para qualquer mês. Ao deletar uma categoria, os lançamentos dela ficam como Sem Categoria.</div>
+<div class="row"><input id="novaCategoria" placeholder="Nova categoria" onkeydown="if(event.key==='Enter')criarCategoria()"><button style="flex:0 0 auto;width:auto" onclick="criarCategoria()">Adicionar</button></div>
+<div id="listaCategorias"><p class="small">Carregando…</p></div></div>
 <div class="row" id="desfazerWrap" style="display:none"><button style="background:#fef3c7;color:#92400e" onclick="desfazerVinculo()">Desfazer o vínculo</button></div></div>
 <div class="card" id="notificacoesCard" style="display:none">
 <div style="display:flex;justify-content:space-between;align-items:center;gap:10px"><b>Notificações</b>
@@ -958,8 +964,10 @@ function api(a,d){
       body:JSON.stringify(paraBanco(d.lancamento))})
      .then(function(novos){
       var depois=novos&&novos[0]?daBase(novos[0]):Object.assign({},d.lancamento,{id:d.id});
-      var aviso=antes?notificarAlteracaoLancamento(antes,depois):Promise.resolve(null);
-      return aviso.then(function(){return {ok:true,lancamento:depois};});
+      return propagarCategoriaParcelas(antes,depois).then(function(){
+       var aviso=antes?notificarAlteracaoLancamento(antes,depois):Promise.resolve(null);
+       return aviso.then(function(){return {ok:true,lancamento:depois};});
+      });
      });
    });
  }
@@ -1004,7 +1012,11 @@ function api(a,d){
      .then(function(novosRs){
       var pares=(novosRs||[]).filter(function(r){return antigos[r.id];})
        .map(function(r){return {antes:antigos[r.id],depois:daBase(r)};});
-      return notificarAlteracoesLancamentos(pares)
+      var propagar=campos.categoria
+       ?Promise.all(pares.map(function(par){
+          return propagarCategoriaParcelas(par.antes,par.depois);}))
+       :Promise.resolve();
+      return propagar.then(function(){return notificarAlteracoesLancamentos(pares);})
        .then(function(){return {ok:true,quantidade:d.ids.length};});
      });
    });
@@ -1875,6 +1887,7 @@ function excluirTarefa(tarefaId){
  }).catch(function(e){alert('Erro ao excluir a tarefa: '+e.message);});
 }
 function carregar(){
+ if(CATEGORIAS_GLOBAIS===null)carregarCategorias();
  var mes=document.getElementById('mes').value;
  Promise.all([api('listar',{mes:mes}),
   api('saldoAcerto',{mes:mes}).catch(function(){return null;})])
@@ -1882,25 +1895,203 @@ function carregar(){
 }
 function toggleForm(){cancelarEdicao();document.getElementById('quem').value=usuario;document.getElementById('data').value=new Date().toISOString().substring(0,10);var f=document.getElementById('formCard');f.style.display=f.style.display==='block'?'none':'block';if(f.style.display==='block')f.scrollIntoView({behavior:'smooth'});}
 var CATS_BASE=['Mercado','Casa','Contas','Transporte','Saúde','Lazer','Samuel','Salário','Outros'];
+// Categorias sao do casal inteiro (qualquer mes), nao do mes exibido:
+// vem da tabela categorias + de todos os lancamentos ja classificados.
+var CATEGORIAS_GLOBAIS=null; // [{id,nome}] da tabela; null = ainda nao carregou
+var CATEGORIAS_USO={}; // nome -> qtd de lancamentos (todos os meses)
+function chaveCategoria(nome){
+ return String(nome||'').trim().replace(/\s+/g,' ').toLowerCase()
+  .normalize('NFD').replace(/[\u0300-\u036f]/g,'');
+}
+function nomeCategoriaLimpo(nome){return String(nome||'').trim().replace(/\s+/g,' ');}
+function listaCategoriasGlobais(ls){
+ var porChave={},ordem=[];
+ function add(nome){
+  nome=nomeCategoriaLimpo(nome);
+  if(!nome||chaveCategoria(nome)==='acerto')return;
+  var k=chaveCategoria(nome);
+  if(!porChave[k]){porChave[k]=nome;ordem.push(nome);}
+ }
+ if(CATEGORIAS_GLOBAIS===null)CATS_BASE.forEach(add);
+ (CATEGORIAS_GLOBAIS||[]).forEach(function(c){add(c.nome);});
+ Object.keys(CATEGORIAS_USO).forEach(add);
+ (ls||[]).forEach(function(l){add(l.categoria);});
+ add('Sem Categoria');
+ return ordem.sort(function(a,b){return a.localeCompare(b,'pt-BR');});
+}
 function atualizarCategorias(ls){
- var cats=CATS_BASE.slice();
- ls.forEach(function(l){if(l.categoria&&cats.indexOf(l.categoria)<0)cats.push(l.categoria);});
- cats.sort(function(a,b){return a.localeCompare(b,'pt-BR');});
+ var cats=listaCategoriasGlobais(ls);
  [['categoria',''],['fCategoria','Categoria: todas'],['aCategoria','Categoria: manter']].forEach(function(par){
-  var sel=document.getElementById(par[0]),atual=sel.value;
+  var sel=document.getElementById(par[0]);if(!sel)return;var atual=sel.value;
   sel.innerHTML=(par[1]?'<option value="">'+par[1]+'</option>':'')+
-   cats.map(function(c){return '<option'+(c===atual?' selected':'')+'>'+c+'</option>';}).join('')+
+   cats.map(function(c){return '<option'+(c===atual?' selected':'')+'>'+escHtml(c)+'</option>';}).join('')+
    ((par[0]==='categoria'||par[0]==='aCategoria')?'<option value="__nova">＋ Nova categoria…</option>':'');
+  if(atual&&cats.indexOf(atual)>=0)sel.value=atual;
  });
+}
+function carregarCategorias(){
+ if(!CASAL)return Promise.resolve();
+ return Promise.all([
+  sbFetch('/rest/v1/categorias?select=id,nome&order=nome').catch(function(){return [];}),
+  sbFetch('/rest/v1/lancamentos?select=categoria').catch(function(){return [];})
+ ]).then(function(rs){
+  CATEGORIAS_GLOBAIS=rs[0]||[];
+  CATEGORIAS_USO={};
+  (rs[1]||[]).forEach(function(r){
+   var nome=nomeCategoriaLimpo(r.categoria);
+   if(nome)CATEGORIAS_USO[nome]=(CATEGORIAS_USO[nome]||0)+1;
+  });
+  atualizarCategorias(ultimos);
+  if(document.getElementById('categoriasCard').style.display==='block')renderCategorias();
+  // Primeira vez (tabela vazia): cadastra as categorias padrao + as ja
+  // usadas em qualquer mes, para valerem globalmente e poderem ser
+  // editadas/deletadas nas configuracoes.
+  if(!CATEGORIAS_GLOBAIS.length&&CASAL){
+   var vistos={},nomes=[];
+   CATS_BASE.concat(Object.keys(CATEGORIAS_USO)).forEach(function(nome){
+    nome=nomeCategoriaLimpo(nome);
+    var k=chaveCategoria(nome);
+    if(nome&&k!=='acerto'&&!vistos[k]){vistos[k]=true;nomes.push(nome);}
+   });
+   return sbFetch('/rest/v1/categorias',{method:'POST',
+    headers:{'Prefer':'return=representation'},
+    body:JSON.stringify(nomes.map(function(nome){return {casal_id:CASAL,nome:nome};}))})
+   .then(function(criadas){
+    CATEGORIAS_GLOBAIS=criadas||[];
+    atualizarCategorias(ultimos);
+    if(document.getElementById('categoriasCard').style.display==='block')renderCategorias();
+   }).catch(function(){});
+  }
+ }).catch(function(){});
+}
+function garantirCategoria(nome){
+ nome=nomeCategoriaLimpo(nome);
+ if(!nome||!CASAL)return Promise.resolve(nome);
+ var existente=(CATEGORIAS_GLOBAIS||[]).filter(function(c){
+  return chaveCategoria(c.nome)===chaveCategoria(nome);})[0];
+ if(existente)return Promise.resolve(existente.nome);
+ return sbFetch('/rest/v1/categorias',{method:'POST',
+  headers:{'Prefer':'return=representation'},
+  body:JSON.stringify({casal_id:CASAL,nome:nome})})
+ .then(function(rs){
+  var criada=rs&&rs[0]?rs[0]:{nome:nome};
+  CATEGORIAS_GLOBAIS=(CATEGORIAS_GLOBAIS||[]).concat([criada]);
+  atualizarCategorias(ultimos);
+  return criada.nome;
+ }).catch(function(){return nome;});
 }
 function categoriaNova(sel){
  if(sel.value!=='__nova')return;
  var nome=prompt('Nome da nova categoria:');
- if(nome&&nome.trim()){
-  nome=nome.trim();
+ if(nome&&nomeCategoriaLimpo(nome)){
+  nome=nomeCategoriaLimpo(nome);
+  var jaTem=listaCategoriasGlobais(ultimos).filter(function(c){
+   return chaveCategoria(c)===chaveCategoria(nome);})[0];
+  if(jaTem){sel.value=jaTem;return;}
   var o=document.createElement('option');o.textContent=nome;
   sel.insertBefore(o,sel.lastChild);sel.value=nome;
+  garantirCategoria(nome);
  }else sel.selectedIndex=0;
+}
+function abrirCategorias(){
+ var card=document.getElementById('categoriasCard');
+ var abrir=card.style.display!=='block';
+ card.style.display=abrir?'block':'none';
+ if(abrir){renderCategorias();carregarCategorias();card.scrollIntoView({behavior:'smooth'});}
+}
+function renderCategorias(){
+ var el=document.getElementById('listaCategorias');if(!el)return;
+ var cats=listaCategoriasGlobais(ultimos);
+ el.innerHTML=cats.map(function(nome){
+  var n=CATEGORIAS_USO[nome]||0;
+  var uso=n?(n+' lançamento'+(n>1?'s':'')):'sem lançamentos';
+  return '<div class="item"><span class="left">'+escHtml(nome)+
+   '<br><span class="small">'+uso+'</span></span>'+
+   '<span style="display:flex;gap:4px">'+
+   '<button type="button" class="sec" style="width:auto;padding:8px 10px" onclick="editarCategoria(\''+escHtml(nome).replace(/'/g,"\\'")+'\')">Editar</button>'+
+   '<button type="button" class="sec" style="width:auto;padding:8px 10px" onclick="deletarCategoria(\''+escHtml(nome).replace(/'/g,"\\'")+'\')">Deletar</button>'+
+   '</span></div>';
+ }).join('')||'<p class="small">Nenhuma categoria.</p>';
+}
+function criarCategoria(){
+ var inp=document.getElementById('novaCategoria');
+ var nome=nomeCategoriaLimpo(inp.value);
+ if(!nome){alert('Informe o nome da categoria.');return;}
+ var jaTem=listaCategoriasGlobais(ultimos).filter(function(c){
+  return chaveCategoria(c)===chaveCategoria(nome);})[0];
+ if(jaTem){alert('Essa categoria já existe: '+jaTem);return;}
+ inp.value='';
+ garantirCategoria(nome).then(function(){renderCategorias();});
+}
+function linhaCategoria(nome){
+ return (CATEGORIAS_GLOBAIS||[]).filter(function(c){
+  return chaveCategoria(c.nome)===chaveCategoria(nome);})[0]||null;
+}
+function editarCategoria(nome){
+ var novo=prompt('Novo nome da categoria:',nome);
+ if(novo===null)return;
+ novo=nomeCategoriaLimpo(novo);
+ if(!novo){alert('Informe o nome da categoria.');return;}
+ if(chaveCategoria(novo)===chaveCategoria(nome)&&novo===nome)return;
+ var conflito=listaCategoriasGlobais(ultimos).filter(function(c){
+  return chaveCategoria(c)===chaveCategoria(novo)&&chaveCategoria(c)!==chaveCategoria(nome);})[0];
+ if(conflito){alert('Já existe a categoria '+conflito+'. Use Deletar nesta e reclassifique, ou escolha outro nome.');return;}
+ var linha=linhaCategoria(nome);
+ var ops=[];
+ // Renomeia tambem os lancamentos ja classificados (todos os meses).
+ ops.push(sbFetch('/rest/v1/lancamentos?casal_id=eq.'+CASAL+
+  '&categoria=eq.'+encodeURIComponent(nome),
+  {method:'PATCH',body:JSON.stringify({categoria:novo})}));
+ if(linha)ops.push(sbFetch('/rest/v1/categorias?id=eq.'+linha.id,
+  {method:'PATCH',body:JSON.stringify({nome:novo})}));
+ Promise.all(ops).then(function(){
+  if(!linha)return garantirCategoria(novo);
+ }).then(function(){
+  return carregarCategorias();
+ }).then(function(){renderCategorias();carregar();})
+ .catch(function(e){alert('Erro ao editar a categoria: '+e.message);});
+}
+function deletarCategoria(nome){
+ var n=CATEGORIAS_USO[nome]||0;
+ var aviso=n
+  ?('Existem '+n+' lançamento(s) classificados como "'+nome+'".\n'+
+    'Se deletar, a classificação deles vai ficar Sem Categoria.\n\nDeletar mesmo assim?')
+  :('Deletar a categoria "'+nome+'"?');
+ if(!confirm(aviso))return;
+ var linha=linhaCategoria(nome);
+ var ops=[];
+ if(n)ops.push(sbFetch('/rest/v1/lancamentos?casal_id=eq.'+CASAL+
+  '&categoria=eq.'+encodeURIComponent(nome),
+  {method:'PATCH',body:JSON.stringify({categoria:'Sem Categoria'})}));
+ if(linha)ops.push(sbFetch('/rest/v1/categorias?id=eq.'+linha.id,{method:'DELETE'}));
+ Promise.all(ops).then(function(){return carregarCategorias();})
+ .then(function(){renderCategorias();carregar();})
+ .catch(function(e){alert('Erro ao deletar a categoria: '+e.message);});
+}
+// Compra parcelada no cartao: a categoria vale para todas as parcelas da
+// mesma compra (mesma descricao, data da compra, pessoa e total de parcelas).
+function propagarCategoriaParcelas(antes,depois){
+ if(!depois||!depois.parcela||depois.pagamento!=='Cartão de crédito')return Promise.resolve(0);
+ if(antes&&antes.categoria===depois.categoria)return Promise.resolve(0);
+ var m=String(depois.parcela).match(/^(\d{1,2})\/(\d{1,2})$/);
+ if(!m||Number(m[2])<2)return Promise.resolve(0);
+ var q='/rest/v1/lancamentos?select=id,parcela,categoria'+
+  '&casal_id=eq.'+CASAL+
+  '&descricao=eq.'+encodeURIComponent(depois.descricao)+
+  '&forma_pagamento=eq.'+encodeURIComponent('Cartão de crédito');
+ if(depois.dataCompra)q+='&data_compra=eq.'+depois.dataCompra;
+ var membro=membroPorNome(depois.quem);
+ if(membro)q+='&membro_id=eq.'+membro.id;
+ return sbFetch(q).then(function(rs){
+  var ids=(rs||[]).filter(function(r){
+   var mm=String(r.parcela||'').match(/^(\d{1,2})\/(\d{1,2})$/);
+   return mm&&Number(mm[2])===Number(m[2])&&r.categoria!==depois.categoria;
+  }).map(function(r){return r.id;});
+  if(!ids.length)return 0;
+  return sbFetch('/rest/v1/lancamentos?id=in.('+ids.join(',')+')',
+   {method:'PATCH',body:JSON.stringify({categoria:depois.categoria})})
+   .then(function(){return ids.length;});
+ }).catch(function(){return 0;});
 }
 function render(ls){ultimos=ls;atualizarCategorias(ls);
 var entradas=0,saidas=0,porCat={},acerto=0,pagoA=0,pagoB=0,indA=0,indB=0;
@@ -2032,7 +2223,7 @@ if(!editandoId&&l.pagamento==='Cartão de crédito'&&vencimentoDe(l.quem)){
 }else{
  if(l.pagamento==='Cartão de crédito'&&vencimentoDe(l.quem)&&!editandoId){l.dataCompra=l.data;l.data=dataVencimento(l.data,l.quem,0);}
  chamada=editandoId?api('editar',{id:editandoId,lancamento:l}):api('adicionar',{lancamento:l});
-}chamada.then(function(){editandoId=null;document.getElementById('formTitulo').textContent='Novo lançamento';document.getElementById('valor').value='';document.getElementById('descricao').value='';
+}garantirCategoria(l.categoria);chamada.then(function(){editandoId=null;document.getElementById('formTitulo').textContent='Novo lançamento';document.getElementById('valor').value='';document.getElementById('descricao').value='';
 document.getElementById('formCard').style.display='none';carregar();});}
 function editarItem(id){var l=ultimos.filter(function(x){return x.id===id;})[0];if(!l)return;editandoId=id;
 document.getElementById('formTitulo').textContent='Editar lançamento';
